@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card glass-card">
+    <div class="card-header premium-gradient text-white">
+        <h3 class="card-title mb-0">Stock Purchases</h3>
+    </div>
+    <div class="card-body">
+        <!-- Filter Form -->
+        <form method="get" class="mb-4">
+            <div class="row">
+                <div class="col-md-3">
+                    <label for="start_date" class="form-label">Start Date</label>
+                    <input type="text" class="form-control datepicker" id="start_date" name="start_date" value="{{ request.args.get('start_date', '') }}">
+                </div>
+                <div class="col-md-3">
+                    <label for="end_date" class="form-label">End Date</label>
+                    <input type="text" class="form-control datepicker" id="end_date" name="end_date" value="{{ request.args.get('end_date', '') }}">
+                </div>
+                <div class="col-md-3">
+                    <label for="brand_filter" class="form-label">Brand</label>
+                    <select class="form-select select2" id="brand_filter" name="brand_id">
+                        <option value="">All Brands</option>
+                        {% for brand in brands %}
+                            <option value="{{ brand.id }}" {% if request.args.get('brand_id') == brand.id|string %}selected{% endif %}>{{ brand.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">&nbsp;</label>
+                    <div>
+                        <button type="submit" class="btn premium-gradient text-white me-2">Filter</button>
+                        <a href="{{ url_for('inventory_purchases') }}" class="btn btn-secondary">Clear</a>
+                    </div>
+                </div>
+            </div>
+        </form>
+
+        <form method="post" class="mb-4">
+            <div class="row">
+                <div class="col-md-3">
+                    <label for="purchase_date" class="form-label">Date</label>
+                    <input type="text" class="form-control datepicker" id="purchase_date" name="date" value="{{ current_date }}" required>
+                </div>
+                <div class="col-md-3">
+                    <label for="brand" class="form-label">Brand</label>
+                    <select class="form-select select2" id="brand" name="brand_id" required>
+                        <option value="">Select Brand</option>
+                        {% for brand in brands %}
+                            <option value="{{ brand.id }}">{{ brand.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label for="sku" class="form-label">SKU</label>
+                    <select class="form-select select2" id="sku" name="sku_id" required>
+                        <option value="">Select SKU</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label for="quantity" class="form-label">Quantity</label>
+                    <input type="number" class="form-control" id="quantity" name="quantity" min="1" required>
+                </div>
+                <div class="col-md-2">
+                    <label for="purchase_price" class="form-label">Purchase Price</label>
+                    <input type="number" class="form-control" id="purchase_price" name="purchase_price" step="0.01" min="0" required>
+                </div>
+            </div>
+            <div class="row mt-3">
+                <div class="col-md-3">
+                    <label for="expiry_date" class="form-label">Expiry Date (Optional)</label>
+                    <input type="text" class="form-control datepicker" id="expiry_date" name="expiry_date">
+                </div>
+                <div class="col-md-9">
+                    <label class="form-label">&nbsp;</label>
+                    <div>
+                        <button type="submit" class="btn premium-gradient text-white">Add Purchase</button>
+                    </div>
+                </div>
+            </div>
+        </form>
+
+        <!-- Display flash messages -->
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="alert alert-info">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <div class="table-responsive">
+            <table class="table table-dark">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Brand</th>
+                        <th>SKU</th>
+                        <th>Quantity</th>
+                        <th>Purchase Price</th>
+                        <th>Total Cost</th>
+                        <th>Expiry Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if purchases %}
+                        {% for purchase in purchases %}
+                            <tr>
+                                <td>{{ purchase.date.strftime('%Y-%m-%d') }}</td>
+                                <td>{{ purchase.sku.brand.name }}</td>
+                                <td>{{ purchase.sku.size }}</td>
+                                <td>{{ purchase.quantity }}</td>
+                                <td>₹{{ purchase.purchase_price }}</td>
+                                <td>₹{{ "%.2f"|format(purchase.quantity * purchase.purchase_price) }}</td>
+                                <td>
+                                    {% if purchase.sku.stocks and purchase.sku.stocks[0].expiry_date %}
+                                        {{ purchase.sku.stocks[0].expiry_date.strftime('%Y-%m-%d') }}
+                                    {% else %}
+                                        N/A
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="7" class="text-center">No purchases recorded yet.</td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        {% if purchases_page and purchases_page.pages > 1 %}
+            <nav aria-label="Purchase history pagination">
+                <ul class="pagination justify-content-center">
+                    {% if purchases_page.has_prev %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('inventory_purchases', page=purchases_page.prev_num, start_date=request.args.get('start_date'), end_date=request.args.get('end_date'), brand_id=request.args.get('brand_id')) }}">Previous</a>
+                        </li>
+                    {% endif %}
+
+                    {% for page_num in purchases_page.iter_pages(left_edge=2, right_edge=2, left_current=2, right_current=2) %}
+                        {% if page_num %}
+                            {% if page_num == purchases_page.page %}
+                                <li class="page-item active">
+                                    <span class="page-link">{{ page_num }}</span>
+                                </li>
+                            {% else %}
+                                <li class="page-item">
+                                    <a class="page-link" href="{{ url_for('inventory_purchases', page=page_num, start_date=request.args.get('start_date'), end_date=request.args.get('end_date'), brand_id=request.args.get('brand_id')) }}">{{ page_num }}</a>
+                                </li>
+                            {% endif %}
+                        {% else %}
+                            <li class="page-item disabled">
+                                <span class="page-link">...</span>
+                            </li>
+                        {% endif %}
+                    {% endfor %}
+
+                    {% if purchases_page.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('inventory_purchases', page=purchases_page.next_num, start_date=request.args.get('start_date'), end_date=request.args.get('end_date'), brand_id=request.args.get('brand_id')) }}">Next</a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+    // Update SKU dropdown when brand is selected
+    $('#brand').on('change', function() {
+        const brandId = $(this).val();
+        const skuSelect = $('#sku');
+
+        if (brandId) {
+            // Fetch SKUs for selected brand via AJAX
+            $.ajax({
+                url: '/get_skus/' + brandId,
+                method: 'GET',
+                success: function(data) {
+                    skuSelect.empty();
+                    skuSelect.append('<option value="">Select SKU</option>');
+                    data.forEach(function(sku) {
+                        skuSelect.append('<option value="' + sku.id + '">' + sku.size + '</option>');
+                    });
+                },
+                error: function() {
+                    console.error('Error fetching SKUs');
+                }
+            });
+        } else {
+            skuSelect.empty();
+            skuSelect.append('<option value="">Select SKU</option>');
+        }
+    });
+</script>
+{% endblock %}

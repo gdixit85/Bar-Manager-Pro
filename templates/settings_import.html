@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mx-auto px-4 py-8">
+    <h2 class="text-3xl font-bold text-white mb-6">Import Data</h2>
+
+    <div class="bg-white/10 backdrop-blur-lg border border-white/20 rounded-lg p-6 mb-8">
+        <h3 class="text-xl font-semibold text-white mb-4">Upload Excel File for Import</h3>
+        <p class="text-gray-300 mb-4">
+            To import data, please upload an Excel file with SKUs as rows and Brands as columns. The cell values should contain the price and initial stock level.
+            <a href="{{ url_for('download_template') }}" class="text-[#D4AF37] hover:underline">Download the template here</a>.
+        </p>
+        <form action="{{ url_for('settings_import') }}" method="POST" enctype="multipart/form-data">
+            <div class="mb-4">
+                <label for="file" class="block text-sm font-semibold text-gray-300 mb-2">Select Excel File</label>
+                <input type="file" name="file" id="file" accept=".xlsx, .xls" class="block w-full text-white
+                    file:mr-4 file:py-2 file:px-4
+                    file:rounded-lg file:border-0
+                    file:text-sm file:font-semibold
+                    file:bg-[#D4AF37] file:text-black
+                    hover:file:bg-[#B8952A]
+                    cursor-pointer"
+                    required>
+            </div>
+            <button type="submit" class="bg-[#D4AF37] text-black px-6 py-2 rounded-lg hover:bg-[#B8952A] transition-all duration-300 font-semibold">
+                Import Data
+            </button>
+        </form>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="mt-6">
+                {% for category, message in messages %}
+                    <div class="p-4 rounded-lg mb-4 {% if category == 'success' %}bg-green-500/20 text-green-400{% elif category == 'error' %}bg-red-500/20 text-red-400{% else %}bg-blue-500/20 text-blue-400{% endif %}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+</div>
+{% endblock %}

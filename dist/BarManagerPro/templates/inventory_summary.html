@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card glass-card">
+    <div class="card-header premium-gradient text-white">
+        <h3 class="card-title mb-0">Inventory Summary</h3>
+    </div>
+    <div class="card-body">
+        <!-- Date Filter Form -->
+        <form method="get" class="mb-4">
+            <div class="row">
+                <div class="col-md-3">
+                    <label for="start_date" class="form-label">Start Date</label>
+                    <input type="text" class="form-control datepicker" id="start_date" name="start_date" value="{{ start_date or '' }}">
+                </div>
+                <div class="col-md-3">
+                    <label for="end_date" class="form-label">End Date</label>
+                    <input type="text" class="form-control datepicker" id="end_date" name="end_date" value="{{ end_date or '' }}">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">&nbsp;</label>
+                    <button type="submit" class="btn premium-gradient text-white w-100">Filter</button>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">&nbsp;</label>
+                    <a href="{{ url_for('inventory_summary') }}" class="btn btn-secondary w-100">Clear</a>
+                </div>
+            </div>
+        </form>
+
+        <!-- Display flash messages -->
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="alert alert-info">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <!-- Summary Statistics -->
+        {% if inventory_data %}
+            <div class="row mb-4">
+                <div class="col-md-3">
+                    <div class="card glass-card">
+                        <div class="card-body text-center">
+                            <h5 class="card-title">Total Value</h5>
+                            <h3 class="revenue-positive">₹{{ total_value | round(2) }}</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card glass-card">
+                        <div class="card-body text-center">
+                            <h5 class="card-title">Total Items</h5>
+                            <h3>{{ total_items }}</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card glass-card">
+                        <div class="card-body text-center">
+                            <h5 class="card-title">Active SKUs</h5>
+                            <h3>{{ inventory_data | length }}</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card glass-card">
+                        <div class="card-body text-center">
+                            <h5 class="card-title">Low Stock Items</h5>
+                            <h3 class="text-warning">{{ low_stock_count }}</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+
+        <!-- Inventory Table -->
+        <div class="table-responsive">
+            <table class="table table-dark">
+                <thead>
+                    <tr>
+                        <th>Brand</th>
+                        <th>SKU</th>
+                        <th>Total Purchased</th>
+                        <th>Total Adjusted</th>
+                        <th>Total Sold</th>
+                        <th>Current Stock</th>
+                        <th>Unit Price</th>
+                        <th>Value</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if inventory_data %}
+                        {% for item in inventory_data %}
+                            <tr class="{% if item.current_stock <= 0 %}table-danger{% elif item.current_stock < 10 %}table-warning{% endif %}">
+                                <td>{{ item.brand_name }}</td>
+                                <td>{{ item.sku_size }}</td>
+                                <td>{{ item.total_purchased }}</td>
+                                <td class="text-danger">
+                                    {{ item.total_adjusted }}
+                                </td>
+                                <td>{{ item.total_sold }}</td>
+                                <td>
+                                    <strong class="{% if item.current_stock <= 0 %}text-danger{% elif item.current_stock < 10 %}text-warning{% else %}text-success{% endif %}">
+                                        {{ item.current_stock }}
+                                    </strong>
+                                </td>
+                                <td>₹{{ item.unit_price }}</td>
+                                <td class="revenue-positive">₹{{ item.value | round(2) }}</td>
+                            </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="8" class="text-center">No inventory data available.</td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        {% if skus_page and skus_page.pages > 1 %}
+            <nav aria-label="Inventory summary pagination">
+                <ul class="pagination justify-content-center">
+                    {% if skus_page.has_prev %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('inventory_summary', page=skus_page.prev_num, start_date=start_date, end_date=end_date) }}">Previous</a>
+                        </li>
+                    {% endif %}
+
+                    {% for page_num in skus_page.iter_pages(left_edge=2, right_edge=2, left_current=2, right_current=2) %}
+                        {% if page_num %}
+                            {% if page_num == skus_page.page %}
+                                <li class="page-item active">
+                                    <span class="page-link">{{ page_num }}</span>
+                                </li>
+                            {% else %}
+                                <li class="page-item">
+                                    <a class="page-link" href="{{ url_for('inventory_summary', page=page_num, start_date=start_date, end_date=end_date) }}">{{ page_num }}</a>
+                                </li>
+                            {% endif %}
+                        {% else %}
+                            <li class="page-item disabled">
+                                <span class="page-link">...</span>
+                            </li>
+                        {% endif %}
+                    {% endfor %}
+
+                    {% if skus_page.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('inventory_summary', page=skus_page.next_num, start_date=start_date, end_date=end_date) }}">Next</a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
