@@ -461,6 +461,7 @@ def inventory_purchases():
         sku_id = request.form.get("sku_id")
         quantity = request.form.get("quantity")
         purchase_price = request.form.get("purchase_price")
+        selling_price = request.form.get("selling_price")
 
         if not all([date_str, sku_id, quantity, purchase_price]):
             return jsonify({"error": "All fields are required"}), 400
@@ -489,6 +490,11 @@ def inventory_purchases():
             if purchase_price < 0:
                 return jsonify({"error": "Purchase price must be non-negative"}), 400
 
+            if selling_price:
+                selling_price = float(selling_price)
+                if selling_price < 0:
+                    return jsonify({"error": "Selling price must be non-negative"}), 400
+
             sku = SKU.query.get(sku_id)
             if not sku:
                 return jsonify({"error": "Invalid SKU selected"}), 400
@@ -498,6 +504,7 @@ def inventory_purchases():
                 sku_id=sku_id,
                 quantity=quantity,
                 purchase_price=purchase_price,
+                selling_price=selling_price,
             )
             db.session.add(purchase)
 
@@ -541,6 +548,9 @@ def inventory_purchases():
                 "sku": purchase.sku.size,
                 "quantity": purchase.quantity,
                 "purchase_price": float(purchase.purchase_price),
+                "selling_price": (
+                    float(purchase.selling_price) if purchase.selling_price else None
+                ),
             }
         )
 

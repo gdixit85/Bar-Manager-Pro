@@ -50,6 +50,7 @@ class Purchase(db.Model):
     sku_id = db.Column(db.Integer, db.ForeignKey("skus.id"), nullable=False, index=True)
     quantity = db.Column(db.Integer, nullable=False)
     purchase_price = db.Column(db.Float, nullable=False)
+    selling_price = db.Column(db.Float, nullable=True)
 
 
 class Adjustment(db.Model):
