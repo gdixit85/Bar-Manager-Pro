@@ -729,27 +729,26 @@ def inventory_summary():
     page = int(request.args.get("page", 1))
     per_page = int(request.args.get("per_page", 20))  # Configurable page size
 
-    # Query all purchases with their associated data, ordered by date desc
-    purchases_query = (
-        Purchase.query.join(SKU, Purchase.sku_id == SKU.id)
+    # Query all purchase batches with their associated data
+    batches_query = (
+        PurchaseBatch.query.join(Purchase, PurchaseBatch.purchase_id == Purchase.id)
+        .join(SKU, Purchase.sku_id == SKU.id)
         .join(Brand, SKU.brand_id == Brand.id)
+        .filter(
+            PurchaseBatch.remaining_quantity > 0
+        )  # Only show batches with remaining inventory
         .order_by(Purchase.date.desc(), Brand.name, SKU.size)
     )
-    purchases_page = purchases_query.paginate(
-        page=page, per_page=per_page, error_out=False
-    )
+    batches_page = batches_query.paginate(page=page, per_page=per_page, error_out=False)
 
     inventory_data = []
-    for purchase in purchases_page.items:
+    for batch in batches_page.items:
+        purchase = batch.purchase
         sku = purchase.sku
         if not sku.brand:
             continue
 
-        # Get current stock for this SKU
-        stock_entry = Stock.query.filter_by(sku_id=sku.id).first()
-        current_stock = stock_entry.quantity_in_stock if stock_entry else 0
-
-        # Get current selling price
+        # Get current selling price from Price table
         current_price = (
             Price.query.filter_by(sku_id=sku.id)
             .order_by(Price.effective_date.desc())
@@ -757,38 +756,36 @@ def inventory_summary():
         )
         unit_price = current_price.price if current_price else 0
 
-        # Calculate remaining stock from this purchase (simplified - assumes FIFO)
-        # In a real implementation, you'd track which purchases have been sold
-        remaining_from_purchase = purchase.quantity  # This is a simplification
-
         inventory_data.append(
             {
+                "batch_id": batch.id,
                 "purchase_id": purchase.id,
                 "date": purchase.date.strftime("%Y-%m-%d"),
                 "brand_name": sku.brand.name,
                 "sku_size": sku.size,
                 "purchase_quantity": purchase.quantity,
-                "remaining_quantity": max(0, remaining_from_purchase),  # Simplified
+                "remaining_quantity": batch.remaining_quantity,
+                "allocated_quantity": batch.allocated_quantity,
                 "purchase_price": float(purchase.purchase_price),
                 "selling_price": (
                     float(purchase.selling_price)
                     if purchase.selling_price
                     else float(unit_price)
                 ),
-                "current_unit_price": float(unit_price),
+                "unit_price": float(unit_price),  # Current unit price from Price table
                 "total_purchase_value": float(
                     purchase.quantity * purchase.purchase_price
                 ),
-                "last_updated": (
-                    stock_entry.last_updated.strftime("%Y-%m-%d")
-                    if stock_entry
-                    else None
+                "remaining_value": float(
+                    batch.remaining_quantity * purchase.purchase_price
                 ),
+                "created_at": batch.created_at.strftime("%Y-%m-%d %H:%M:%S"),
+                "updated_at": batch.updated_at.strftime("%Y-%m-%d %H:%M:%S"),
             }
         )
 
     # Calculate totals efficiently
-    total_value = sum(item["total_purchase_value"] for item in inventory_data)
+    total_value = sum(item["remaining_value"] for item in inventory_data)
     total_items = sum(item["remaining_quantity"] for item in inventory_data)
     low_stock_count = sum(
         1 for item in inventory_data if item["remaining_quantity"] < 10
@@ -801,12 +798,12 @@ def inventory_summary():
             "total_items": total_items,
             "low_stock_count": low_stock_count,
             "pagination": {
-                "page": purchases_page.page,
-                "pages": purchases_page.pages,
-                "total": purchases_page.total,
+                "page": batches_page.page,
+                "pages": batches_page.pages,
+                "total": batches_page.total,
                 "per_page": per_page,
-                "has_next": purchases_page.has_next,
-                "has_prev": purchases_page.has_prev,
+                "has_next": batches_page.has_next,
+                "has_prev": batches_page.has_prev,
             },
         }
     )
@@ -1821,9 +1818,19 @@ def import_data():
                                             sku_id=sku.id,
                                             quantity=stock_qty,
                                             purchase_price=purchase_price,
+                                            selling_price=sale_price,
                                             date=date.today(),
                                         )
                                         db.session.add(purchase)
+                                        db.session.flush()  # Get purchase.id
+
+                                        # Create purchase batch for inventory tracking
+                                        purchase_batch = PurchaseBatch(
+                                            purchase_id=purchase.id,
+                                            remaining_quantity=stock_qty,
+                                            allocated_quantity=0,
+                                        )
+                                        db.session.add(purchase_batch)
                                     error_logger.info(
                                         f"Created new SKU: {brand_name} {size_col}"
                                     )
@@ -1861,9 +1868,19 @@ def import_data():
                                             sku_id=sku.id,
                                             quantity=stock_qty,
                                             purchase_price=purchase_price,
+                                            selling_price=sale_price,
                                             date=date.today(),
                                         )
                                         db.session.add(purchase)
+                                        db.session.flush()  # Get purchase.id
+
+                                        # Create purchase batch for inventory tracking
+                                        purchase_batch = PurchaseBatch(
+                                            purchase_id=purchase.id,
+                                            remaining_quantity=stock_qty,
+                                            allocated_quantity=0,
+                                        )
+                                        db.session.add(purchase_batch)
                                     error_logger.info(
                                         f"Updated existing SKU: {brand_name} {size_col}"
                                     )
