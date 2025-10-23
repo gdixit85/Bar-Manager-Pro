@@ -705,67 +705,70 @@ def inventory_summary():
     page = int(request.args.get("page", 1))
     per_page = int(request.args.get("per_page", 20))  # Configurable page size
 
-    # Optimized query with joins
-    skus_query = SKU.query.join(Brand).order_by(Brand.name, SKU.size)
-    skus_page = skus_query.paginate(page=page, per_page=per_page, error_out=False)
+    # Query all purchases with their associated data, ordered by date desc
+    purchases_query = (
+        Purchase.query.join(SKU, Purchase.sku_id == SKU.id)
+        .join(Brand, SKU.brand_id == Brand.id)
+        .order_by(Purchase.date.desc(), Brand.name, SKU.size)
+    )
+    purchases_page = purchases_query.paginate(
+        page=page, per_page=per_page, error_out=False
+    )
 
     inventory_data = []
-    for sku in skus_page.items:
+    for purchase in purchases_page.items:
+        sku = purchase.sku
         if not sku.brand:
             continue
 
-        # Optimized stock query using indexed sku_id
+        # Get current stock for this SKU
         stock_entry = Stock.query.filter_by(sku_id=sku.id).first()
         current_stock = stock_entry.quantity_in_stock if stock_entry else 0
 
-        # Optimized price query using indexed sku_id and effective_date
+        # Get current selling price
         current_price = (
             Price.query.filter_by(sku_id=sku.id)
             .order_by(Price.effective_date.desc())
             .first()
         )
         unit_price = current_price.price if current_price else 0
-        value = current_stock * unit_price
 
-        # Optimized purchase query using indexed sku_id and date
-        latest_purchase = (
-            Purchase.query.filter_by(sku_id=sku.id)
-            .order_by(Purchase.date.desc())
-            .first()
-        )
-        purchase_price = latest_purchase.purchase_price if latest_purchase else 0
-        purchase_value = current_stock * purchase_price
-
-        # Optimized adjustment query using indexed sku_id
-        total_adjustments = (
-            db.session.query(db.func.sum(Adjustment.quantity_adjusted))
-            .filter_by(sku_id=sku.id)
-            .scalar()
-            or 0
-        )
+        # Calculate remaining stock from this purchase (simplified - assumes FIFO)
+        # In a real implementation, you'd track which purchases have been sold
+        remaining_from_purchase = purchase.quantity  # This is a simplification
 
         inventory_data.append(
             {
+                "purchase_id": purchase.id,
+                "date": purchase.date.strftime("%Y-%m-%d"),
                 "brand_name": sku.brand.name,
                 "sku_size": sku.size,
-                "current_stock": current_stock,
-                "unit_price": float(unit_price),
-                "value": float(value),
-                "purchase_price": float(purchase_price),
-                "purchase_value": float(purchase_value),
+                "purchase_quantity": purchase.quantity,
+                "remaining_quantity": max(0, remaining_from_purchase),  # Simplified
+                "purchase_price": float(purchase.purchase_price),
+                "selling_price": (
+                    float(purchase.selling_price)
+                    if purchase.selling_price
+                    else float(unit_price)
+                ),
+                "current_unit_price": float(unit_price),
+                "total_purchase_value": float(
+                    purchase.quantity * purchase.purchase_price
+                ),
                 "last_updated": (
                     stock_entry.last_updated.strftime("%Y-%m-%d")
                     if stock_entry
                     else None
                 ),
-                "adjustments": total_adjustments,
             }
         )
 
     # Calculate totals efficiently
-    total_value = sum(item["purchase_value"] for item in inventory_data)
-    total_items = sum(item["current_stock"] for item in inventory_data)
-    low_stock_count = sum(1 for item in inventory_data if item["current_stock"] < 10)
+    total_value = sum(item["total_purchase_value"] for item in inventory_data)
+    total_items = sum(item["remaining_quantity"] for item in inventory_data)
+    low_stock_count = sum(
+        1 for item in inventory_data if item["remaining_quantity"] < 10
+    )
 
     return jsonify(
         {
@@ -774,12 +777,12 @@ def inventory_summary():
             "total_items": total_items,
             "low_stock_count": low_stock_count,
             "pagination": {
-                "page": skus_page.page,
-                "pages": skus_page.pages,
-                "total": skus_page.total,
+                "page": purchases_page.page,
+                "pages": purchases_page.pages,
+                "total": purchases_page.total,
                 "per_page": per_page,
-                "has_next": skus_page.has_next,
-                "has_prev": skus_page.has_prev,
+                "has_next": purchases_page.has_next,
+                "has_prev": purchases_page.has_prev,
             },
         }
     )
