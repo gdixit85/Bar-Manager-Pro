@@ -10,6 +10,7 @@ from flask import (
     send_file,
     send_from_directory,
 )
+import json
 from flask_caching import Cache
 from flask_cors import CORS
 from models import (
@@ -19,6 +20,7 @@ from models import (
     Price,
     Stock,
     Purchase,
+    PurchaseBatch,
     Adjustment,
     Sale,
     DraftSale,
@@ -303,11 +305,6 @@ def data_entry():
                 400,
             )
 
-        if sale_date > date.today():
-            return (
-                jsonify({"error": "Cannot make sales entries for a future date."}),
-                400,
-            )
         # Prevent any new entries (draft or final) if the date is already finalized
         existing_finalized = Sale.query.filter_by(date=sale_date).first()
         if existing_finalized:
@@ -320,11 +317,11 @@ def data_entry():
                 400,
             )
 
-        brand_ids = request.form.getlist("brand_id")
-        sku_ids = request.form.getlist("sku_id")
+        batch_ids_list = request.form.getlist("batch_ids")
+        selling_prices = request.form.getlist("selling_price")
         quantities = request.form.getlist("quantity")
 
-        if not brand_ids or not sku_ids or not quantities:
+        if not batch_ids_list or not selling_prices or not quantities:
             return jsonify({"error": "At least one complete entry is required"}), 400
 
         try:
@@ -338,58 +335,76 @@ def data_entry():
 
             is_finalizing = request.form.get("finalize") == "1"
 
-            for i, (brand_id, sku_id, qty_str) in enumerate(
-                zip(brand_ids, sku_ids, quantities)
+            for i, (batch_ids_json, selling_price_str, qty_str) in enumerate(
+                zip(batch_ids_list, selling_prices, quantities)
             ):
-                if not brand_id or not sku_id or not qty_str:
+                if not batch_ids_json or not selling_price_str or not qty_str:
                     continue
 
                 quantity = int(qty_str)
                 if quantity <= 0:
                     continue
 
-                current_price = (
-                    Price.query.filter_by(sku_id=int(sku_id))
-                    .order_by(Price.effective_date.desc())
-                    .first()
-                )
-                if not current_price:
-                    db.session.rollback()
-                    return (
-                        jsonify({"error": f"No price found for SKU in row {i+1}"}),
-                        400,
-                    )
+                batch_ids = json.loads(batch_ids_json)
+                selling_price = float(selling_price_str)
 
-                revenue = current_price.price * quantity
+                # Calculate revenue using batch-specific selling price
+                revenue = selling_price * quantity
                 vat_amount = revenue * vat_rate
 
                 if is_finalizing:
-                    stock = Stock.query.filter_by(sku_id=int(sku_id)).first()
-                    if not stock or quantity > stock.quantity_in_stock:
+                    # Allocate quantity from available batches (simplified - take from first available)
+                    allocated_quantity = 0
+                    for batch_id in batch_ids:
+                        if allocated_quantity >= quantity:
+                            break
+
+                        batch = PurchaseBatch.query.get(batch_id)
+                        if batch and batch.remaining_quantity > 0:
+                            take_quantity = min(
+                                quantity - allocated_quantity, batch.remaining_quantity
+                            )
+                            batch.remaining_quantity -= take_quantity
+                            batch.allocated_quantity += take_quantity
+                            batch.updated_at = datetime.utcnow()
+                            allocated_quantity += take_quantity
+
+                    if allocated_quantity < quantity:
                         db.session.rollback()
                         return (
                             jsonify(
                                 {
-                                    "error": f"Insufficient inventory for SKU in row {i+1}. Available: {stock.quantity_in_stock if stock else 0}"
+                                    "error": f"Insufficient inventory for batch in row {i+1}. Available: {allocated_quantity}"
                                 }
                             ),
                             400,
                         )
 
+                    # Update total stock
+                    # Note: We need to get SKU from one of the batches
+                    first_batch = PurchaseBatch.query.get(batch_ids[0])
+                    if first_batch:
+                        stock = Stock.query.filter_by(
+                            sku_id=first_batch.purchase.sku_id
+                        ).first()
+                        if stock:
+                            stock.quantity_in_stock -= quantity
+                            stock.last_updated = datetime.utcnow()
+
                     sale = Sale(
                         date=sale_date,
-                        sku_id=int(sku_id),
+                        sku_id=first_batch.purchase.sku_id,
                         quantity=quantity,
                         revenue=revenue,
                         vat_amount=vat_amount,
                     )
                     db.session.add(sale)
-                    stock.quantity_in_stock -= quantity
-                    stock.last_updated = datetime.utcnow()
                 else:
+                    # For drafts, we still need SKU ID - use from first batch
+                    first_batch = PurchaseBatch.query.get(batch_ids[0])
                     draft_sale = DraftSale(
                         date=sale_date,
-                        sku_id=int(sku_id),
+                        sku_id=first_batch.purchase.sku_id if first_batch else 0,
                         quantity=quantity,
                     )
                     db.session.add(draft_sale)
@@ -507,6 +522,15 @@ def inventory_purchases():
                 selling_price=selling_price,
             )
             db.session.add(purchase)
+            db.session.flush()  # Get purchase.id
+
+            # Create purchase batch for inventory tracking
+            purchase_batch = PurchaseBatch(
+                purchase_id=purchase.id,
+                remaining_quantity=quantity,
+                allocated_quantity=0,
+            )
+            db.session.add(purchase_batch)
 
             stock = Stock.query.filter_by(sku_id=sku_id).first()
             if stock:
@@ -2110,6 +2134,56 @@ def get_inventory(sku_id):
     stock = Stock.query.filter_by(sku_id=sku_id).first()
     inventory = stock.quantity_in_stock if stock else 0
     return jsonify({"inventory": inventory})
+
+
+@app.route("/get_available_batches/<int:brand_id>/<int:sku_id>")
+def get_available_batches(brand_id, sku_id):
+    # if not session.get("logged_in"):
+    #     return jsonify({"error": "Not authenticated"}), 401
+
+    try:
+        # Get all purchase batches for this SKU that have remaining inventory
+        batches = (
+            db.session.query(PurchaseBatch, Purchase)
+            .join(Purchase, PurchaseBatch.purchase_id == Purchase.id)
+            .filter(Purchase.sku_id == sku_id, PurchaseBatch.remaining_quantity > 0)
+            .order_by(Purchase.date, PurchaseBatch.id)
+            .all()
+        )
+
+        batch_data = []
+        for batch, purchase in batches:
+            # Merge batches with same price and date (business logic)
+            existing_batch = next(
+                (
+                    b
+                    for b in batch_data
+                    if b["selling_price"] == float(purchase.selling_price or 0)
+                    and b["purchase_date"] == purchase.date.strftime("%Y-%m-%d")
+                ),
+                None,
+            )
+
+            if existing_batch:
+                # Merge quantities
+                existing_batch["remaining_quantity"] += batch.remaining_quantity
+                existing_batch["batch_ids"].append(batch.id)
+            else:
+                batch_data.append(
+                    {
+                        "batch_ids": [batch.id],
+                        "selling_price": float(purchase.selling_price or 0),
+                        "remaining_quantity": batch.remaining_quantity,
+                        "purchase_date": purchase.date.strftime("%Y-%m-%d"),
+                        "display_text": f"₹{purchase.selling_price or 0:.2f} - {batch.remaining_quantity} units ({purchase.date.strftime('%d/%m/%Y')})",
+                    }
+                )
+
+        return jsonify(batch_data)
+
+    except Exception as e:
+        error_logger.error(f"Error fetching available batches: {str(e)}", exc_info=True)
+        return jsonify({"error": "Failed to fetch available batches"}), 500
 
 
 @app.route("/logout", methods=["POST"])

@@ -81,6 +81,22 @@ class DraftSale(db.Model):
     quantity = db.Column(db.Integer, nullable=False)
 
 
+class PurchaseBatch(db.Model):
+    __tablename__ = "purchase_batches"
+    id = db.Column(db.Integer, primary_key=True, autoincrement=True)
+    purchase_id = db.Column(
+        db.Integer, db.ForeignKey("purchases.id"), nullable=False, index=True
+    )
+    remaining_quantity = db.Column(db.Integer, nullable=False, default=0)
+    allocated_quantity = db.Column(db.Integer, nullable=False, default=0)
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    updated_at = db.Column(
+        db.DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow
+    )
+
+    purchase = db.relationship("Purchase", backref="batches")
+
+
 class Setting(db.Model):
     __tablename__ = "settings"
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)

@@ -5,7 +5,7 @@ import { Plus } from 'lucide-react';
 
 const SalesEntryView = ({ brands, onSaleSuccess }) => {
     const [saleDate, setSaleDate] = useState(new Date().toISOString().split('T')[0]);
-    const [salesEntries, setSalesEntries] = useState([{ brand_id: '', sku_id: '', quantity: '' }]);
+    const [salesEntries, setSalesEntries] = useState([{ brand_id: '', sku_id: '', batch_info: null, quantity: '' }]);
     const [skus, setSkus] = useState({});
     const [isLoading, setIsLoading] = useState(false);
 
@@ -19,7 +19,7 @@ const SalesEntryView = ({ brands, onSaleSuccess }) => {
                     const brandIds = [...new Set(data.map(item => item.brand_id))];
                     brandIds.forEach(id => fetchSkusForBrand(id));
                 } else {
-                    setSalesEntries([{ brand_id: '', sku_id: '', quantity: '' }]);
+                    setSalesEntries([{ brand_id: '', sku_id: '', batch_info: null, quantity: '' }]);
                 }
             } catch (error) {
                 showToast('Failed to load draft sales.', 'error');
@@ -43,7 +43,7 @@ const SalesEntryView = ({ brands, onSaleSuccess }) => {
         setSalesEntries(salesEntries.map((e, i) => i === index ? updatedEntry : e));
     };
 
-    const handleAddRow = () => setSalesEntries([...salesEntries, { brand_id: '', sku_id: '', quantity: '' }]);
+    const handleAddRow = () => setSalesEntries([...salesEntries, { brand_id: '', sku_id: '', batch_info: null, quantity: '' }]);
     const handleRemoveRow = (index) => {
         if (salesEntries.length > 1) setSalesEntries(salesEntries.filter((_, i) => i !== index));
         else showToast("At least one entry row is required.", "info");
@@ -51,7 +51,7 @@ const SalesEntryView = ({ brands, onSaleSuccess }) => {
 
     const handleSubmit = async (finalize) => {
         if (!saleDate) return showToast("Please select a sale date.", "error");
-        const validEntries = salesEntries.filter(e => e.brand_id && e.sku_id && e.quantity && parseInt(e.quantity, 10) > 0);
+        const validEntries = salesEntries.filter(e => e.brand_id && e.sku_id && e.batch_info && e.quantity && parseInt(e.quantity, 10) > 0);
         if (validEntries.length < salesEntries.length || validEntries.length === 0) {
             return showToast("Please fill all fields or remove incomplete rows.", "error");
         }
@@ -59,8 +59,8 @@ const SalesEntryView = ({ brands, onSaleSuccess }) => {
         const payload = new URLSearchParams();
         payload.append('sale_date', saleDate);
         validEntries.forEach(e => {
-            payload.append('brand_id', e.brand_id);
-            payload.append('sku_id', e.sku_id);
+            payload.append('batch_ids', JSON.stringify(e.batch_info.batch_ids));
+            payload.append('selling_price', e.batch_info.selling_price);
             payload.append('quantity', parseInt(e.quantity, 10));
         });
         payload.append('finalize', finalize ? '1' : '0');
@@ -70,7 +70,7 @@ const SalesEntryView = ({ brands, onSaleSuccess }) => {
             const result = await apiService.post('/data_entry', payload, 'application/x-www-form-urlencoded');
             showToast(result.message || 'Sales submitted successfully!', 'success');
             if (finalize) {
-                setSalesEntries([{ brand_id: '', sku_id: '', quantity: '' }]);
+                setSalesEntries([{ brand_id: '', sku_id: '', batch_info: null, quantity: '' }]);
             }
 
             if (onSaleSuccess) {
