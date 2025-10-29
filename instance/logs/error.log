@@ -1,156 +1,85 @@
-Error adding purchase: (raised as a result of Query-invoked autoflush; consider using a session.no_autoflush block if this flush is occurring prematurely)
-(sqlite3.OperationalError) table purchases has no column named selling_price
-[SQL: INSERT INTO purchases (date, sku_id, quantity, purchase_price, selling_price) VALUES (?, ?, ?, ?, ?)]
-[parameters: ('2025-10-20', '23', 10, 150.0, 200.0)]
-(Background on this error at: https://sqlalche.me/e/20/e3q8)
+Error generating monthly report: Query must be a string unless using sqlalchemy.
 Traceback (most recent call last):
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\engine\base.py", line 1965, in _exec_single_context
-    self.dialect.do_execute(
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\engine\default.py", line 921, in do_execute
-    cursor.execute(statement, parameters)
-sqlite3.OperationalError: table purchases has no column named selling_price
-
-The above exception was the direct cause of the following exception:
-
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\app.py", line 1170, in reports
+    excel_data = generate_monthly_report(year, month)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\app.py", line 1317, in generate_monthly_report
+    df_daily_sales = pd.read_sql(daily_sales_query.statement, db.session.bind)
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\pandas\io\sql.py", line 635, in read_sql
+    return pandas_sql.read_query(
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\pandas\io\sql.py", line 2266, in read_query
+    cursor = self.execute(sql, params)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\pandas\io\sql.py", line 2198, in execute
+    raise TypeError("Query must be a string unless using sqlalchemy.")
+TypeError: Query must be a string unless using sqlalchemy.
+Error generating monthly report: Query must be a string unless using sqlalchemy.
 Traceback (most recent call last):
-  File "c:\Users\Compu Care\Desktop\Projects\BAR V3\app.py", line 511, in inventory_purchases
-    stock = Stock.query.filter_by(sku_id=sku_id).first()
-            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\orm\query.py", line 2743, in first
-    return self.limit(1)._iter().first()  # type: ignore
-           ^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\orm\query.py", line 2842, in _iter
-    result: Union[ScalarResult[_T], Result[_T]] = self.session.execute(
-                                                  ^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\orm\session.py", line 2262, in execute
-    return self._execute_internal(
-           ^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\orm\session.py", line 2123, in _execute_internal
-    ) = compile_state_cls.orm_pre_session_exec(
-        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\orm\context.py", line 551, in orm_pre_session_exec
-    session._autoflush()
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\orm\session.py", line 2939, in _autoflush
-    raise e.with_traceback(sys.exc_info()[2])
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\orm\session.py", line 2928, in _autoflush
-    self.flush()
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\orm\session.py", line 4179, in flush
-    self._flush(objects)
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\orm\session.py", line 4314, in _flush
-    with util.safe_reraise():
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\util\langhelpers.py", line 147, in __exit__
-    raise exc_value.with_traceback(exc_tb)
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\orm\session.py", line 4275, in _flush
-    flush_context.execute()
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\orm\unitofwork.py", line 466, in execute
-    rec.execute(self)
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\orm\unitofwork.py", line 642, in execute
-    util.preloaded.orm_persistence.save_obj(
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\orm\persistence.py", line 93, in save_obj
-    _emit_insert_statements(
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\orm\persistence.py", line 1226, in _emit_insert_statements
-    result = connection.execute(
-             ^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\engine\base.py", line 1412, in execute
-    return meth(
-           ^^^^^
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\sql\elements.py", line 515, in _execute_on_connection
-    return connection._execute_clauseelement(
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\engine\base.py", line 1635, in _execute_clauseelement
-    ret = self._execute_context(
-          ^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\engine\base.py", line 1844, in _execute_context
-    return self._exec_single_context(
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\engine\base.py", line 1984, in _exec_single_context
-    self._handle_dbapi_exception(
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\engine\base.py", line 2339, in _handle_dbapi_exception
-    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\engine\base.py", line 1965, in _exec_single_context
-    self.dialect.do_execute(
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\engine\default.py", line 921, in do_execute
-    cursor.execute(statement, parameters)
-sqlalchemy.exc.OperationalError: (raised as a result of Query-invoked autoflush; consider using a session.no_autoflush block if this flush is occurring prematurely)
-(sqlite3.OperationalError) table purchases has no column named selling_price
-[SQL: INSERT INTO purchases (date, sku_id, quantity, purchase_price, selling_price) VALUES (?, ?, ?, ?, ?)]
-[parameters: ('2025-10-20', '23', 10, 150.0, 200.0)]
-(Background on this error at: https://sqlalche.me/e/20/e3q8)
-Error adding purchase: (raised as a result of Query-invoked autoflush; consider using a session.no_autoflush block if this flush is occurring prematurely)
-(sqlite3.OperationalError) table purchases has no column named selling_price
-[SQL: INSERT INTO purchases (date, sku_id, quantity, purchase_price, selling_price) VALUES (?, ?, ?, ?, ?)]
-[parameters: ('2025-10-20', '23', 10, 150.0, 200.0)]
-(Background on this error at: https://sqlalche.me/e/20/e3q8)
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\app.py", line 1170, in reports
+    excel_data = generate_monthly_report(year, month)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\app.py", line 1317, in generate_monthly_report
+    df_daily_sales = pd.read_sql(
+                     ^^^^^^^^^^^^
+  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\pandas\io\sql.py", line 635, in read_sql
+    return pandas_sql.read_query(
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\pandas\io\sql.py", line 2266, in read_query
+    cursor = self.execute(sql, params)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\pandas\io\sql.py", line 2198, in execute
+    raise TypeError("Query must be a string unless using sqlalchemy.")
+TypeError: Query must be a string unless using sqlalchemy.
+Error generating monthly report: Query must be a string unless using sqlalchemy.
 Traceback (most recent call last):
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\engine\base.py", line 1965, in _exec_single_context
-    self.dialect.do_execute(
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\engine\default.py", line 921, in do_execute
-    cursor.execute(statement, parameters)
-sqlite3.OperationalError: table purchases has no column named selling_price
-
-The above exception was the direct cause of the following exception:
-
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\app.py", line 1170, in reports
+    excel_data = generate_monthly_report(year, month)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\app.py", line 1317, in generate_monthly_report
+    df_daily_sales = pd.read_sql(
+                     ^^^^^^^^^^^^
+  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\pandas\io\sql.py", line 635, in read_sql
+    return pandas_sql.read_query(
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\pandas\io\sql.py", line 2266, in read_query
+    cursor = self.execute(sql, params)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\pandas\io\sql.py", line 2198, in execute
+    raise TypeError("Query must be a string unless using sqlalchemy.")
+TypeError: Query must be a string unless using sqlalchemy.
+Error generating monthly report: Can only use .dt accessor with datetimelike values
 Traceback (most recent call last):
-  File "c:\Users\Compu Care\Desktop\Projects\BAR V3\app.py", line 511, in inventory_purchases
-    stock = Stock.query.filter_by(sku_id=sku_id).first()
-            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\orm\query.py", line 2743, in first
-    return self.limit(1)._iter().first()  # type: ignore
-           ^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\orm\query.py", line 2842, in _iter
-    result: Union[ScalarResult[_T], Result[_T]] = self.session.execute(
-                                                  ^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\orm\session.py", line 2262, in execute
-    return self._execute_internal(
-           ^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\orm\session.py", line 2123, in _execute_internal
-    ) = compile_state_cls.orm_pre_session_exec(
-        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\orm\context.py", line 551, in orm_pre_session_exec
-    session._autoflush()
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\orm\session.py", line 2939, in _autoflush
-    raise e.with_traceback(sys.exc_info()[2])
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\orm\session.py", line 2928, in _autoflush
-    self.flush()
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\orm\session.py", line 4179, in flush
-    self._flush(objects)
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\orm\session.py", line 4314, in _flush
-    with util.safe_reraise():
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\util\langhelpers.py", line 147, in __exit__
-    raise exc_value.with_traceback(exc_tb)
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\orm\session.py", line 4275, in _flush
-    flush_context.execute()
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\orm\unitofwork.py", line 466, in execute
-    rec.execute(self)
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\orm\unitofwork.py", line 642, in execute
-    util.preloaded.orm_persistence.save_obj(
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\orm\persistence.py", line 93, in save_obj
-    _emit_insert_statements(
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\orm\persistence.py", line 1226, in _emit_insert_statements
-    result = connection.execute(
-             ^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\engine\base.py", line 1412, in execute
-    return meth(
-           ^^^^^
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\sql\elements.py", line 515, in _execute_on_connection
-    return connection._execute_clauseelement(
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\engine\base.py", line 1635, in _execute_clauseelement
-    ret = self._execute_context(
-          ^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\engine\base.py", line 1844, in _execute_context
-    return self._exec_single_context(
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\engine\base.py", line 1984, in _exec_single_context
-    self._handle_dbapi_exception(
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\engine\base.py", line 2339, in _handle_dbapi_exception
-    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\engine\base.py", line 1965, in _exec_single_context
-    self.dialect.do_execute(
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\engine\default.py", line 921, in do_execute
-    cursor.execute(statement, parameters)
-sqlalchemy.exc.OperationalError: (raised as a result of Query-invoked autoflush; consider using a session.no_autoflush block if this flush is occurring prematurely)
-(sqlite3.OperationalError) table purchases has no column named selling_price
-[SQL: INSERT INTO purchases (date, sku_id, quantity, purchase_price, selling_price) VALUES (?, ?, ?, ?, ?)]
-[parameters: ('2025-10-20', '23', 10, 150.0, 200.0)]
-(Background on this error at: https://sqlalche.me/e/20/e3q8)
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\app.py", line 1170, in reports
+    excel_data = generate_monthly_report(year, month)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\app.py", line 1335, in generate_monthly_report
+    grouped_sales = df_daily_sales.groupby(df_daily_sales["date"].dt.date)
+                                           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\pandas\core\generic.py", line 5989, in __getattr__
+    return object.__getattribute__(self, name)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\pandas\core\accessor.py", line 224, in __get__
+    accessor_obj = self._accessor(obj)
+                   ^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\pandas\core\indexes\accessors.py", line 580, in __new__
+    raise AttributeError("Can only use .dt accessor with datetimelike values")
+AttributeError: Can only use .dt accessor with datetimelike values
+Error generating monthly report: Query must be a string unless using sqlalchemy.
+Traceback (most recent call last):
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\app.py", line 1170, in reports
+    excel_data = generate_monthly_report(year, month)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\app.py", line 1317, in generate_monthly_report
+    df_daily_sales = pd.read_sql(
+                     ^^^^^^^^^^^^
+  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\pandas\io\sql.py", line 635, in read_sql
+    return pandas_sql.read_query(
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\pandas\io\sql.py", line 2266, in read_query
+    cursor = self.execute(sql, params)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\pandas\io\sql.py", line 2198, in execute
+    raise TypeError("Query must be a string unless using sqlalchemy.")
+TypeError: Query must be a string unless using sqlalchemy.

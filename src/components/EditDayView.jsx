@@ -30,18 +30,27 @@ export const EditDayView = ({ brands, onDayUpdate }) => {
 
         salesEntries.forEach(entry => {
             const quantity = parseInt(entry.quantity, 10);
-            if (quantity > 0 && entry.sku_id && skus[entry.brand_id]) {
-                const sku = skus[entry.brand_id].find(s => s.id === entry.sku_id);
-                if (sku) {
+            if (quantity > 0 && entry.sku_id) {
+                // Use the actual sale revenue if it exists (for existing sales)
+                // Otherwise calculate using the selected batch price (for new sales)
+                if (entry.sale_id && entry.revenue) {
                     items += quantity;
-                    revenue += quantity * sku.price;
+                    revenue += parseFloat(entry.revenue);
+                } else if (entry.batch_info && entry.batch_info.selling_price) {
+                    // For new sales, use the selected batch price
+                    items += quantity;
+                    revenue += quantity * entry.batch_info.selling_price;
+                } else if (entry.selling_price) {
+                    // For existing sales without batch_info, use the historical price
+                    items += quantity;
+                    revenue += quantity * entry.selling_price;
                 }
             }
         });
 
         const vat = revenue * vatRate;
         return { totalItems: items, totalRevenue: revenue, totalVat: vat };
-    }, [salesEntries, skus, vatRate]);
+    }, [salesEntries, vatRate]);
 
     const loadDayData = async () => {
         setLoading(true);

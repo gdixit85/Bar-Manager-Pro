@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { apiService, showToast } from '../apiService';
 import { SalesEntryRow } from './SalesEntryRow';
 import { Plus } from 'lucide-react';
@@ -9,15 +9,28 @@ const SalesEntryView = ({ brands, onSaleSuccess }) => {
     const [skus, setSkus] = useState({});
     const [isLoading, setIsLoading] = useState(false);
 
+    // Use a ref to get the latest skus state in useCallback without adding it as a dependency
+    const skusRef = useRef(skus);
+    skusRef.current = skus;
+
+    const fetchSkusForBrand = useCallback(async (brandId) => {
+        if (!skusRef.current[brandId]) {
+            try {
+                const fetchedSkus = await apiService.get(`/get_skus/${brandId}`);
+                setSkus(prev => ({ ...prev, [brandId]: fetchedSkus }));
+            } catch (error) { /* Handled by apiService */ }
+        }
+    }, []); // Empty dependency array makes the function stable
+
     useEffect(() => {
         const fetchDraftSales = async () => {
             try {
                 const data = await apiService.get(`/get_draft_sales/${saleDate}`);
                 if (data && data.length > 0) {
-                    setSalesEntries(data);
-                    // Pre-fetch SKUs for all brands in the draft
                     const brandIds = [...new Set(data.map(item => item.brand_id))];
-                    brandIds.forEach(id => fetchSkusForBrand(id));
+                    // Use Promise.all to fetch SKUs concurrently
+                    await Promise.all(brandIds.map(id => fetchSkusForBrand(id)));
+                    setSalesEntries(data);
                 } else {
                     setSalesEntries([{ brand_id: '', sku_id: '', batch_info: null, quantity: '' }]);
                 }
@@ -25,19 +38,11 @@ const SalesEntryView = ({ brands, onSaleSuccess }) => {
                 showToast('Failed to load draft sales.', 'error');
             }
         };
+
         if (saleDate) {
             fetchDraftSales();
         }
-    }, [saleDate]);
-
-    const fetchSkusForBrand = useCallback(async (brandId) => {
-        if (!skus[brandId]) {
-            try {
-                const fetchedSkus = await apiService.get(`/get_skus/${brandId}`);
-                setSkus(prev => ({ ...prev, [brandId]: fetchedSkus }));
-            } catch (error) { /* Handled by apiService */ }
-        }
-    }, [skus]);
+    }, [saleDate, fetchSkusForBrand]);
 
     const handleUpdateEntry = (index, updatedEntry) => {
         setSalesEntries(salesEntries.map((e, i) => i === index ? updatedEntry : e));

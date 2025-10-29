@@ -2,10 +2,7 @@ from flask import (
     Flask,
     render_template,
     request,
-    redirect,
-    url_for,
     session,
-    flash,
     jsonify,
     send_file,
     send_from_directory,
@@ -32,11 +29,7 @@ import logging
 from logging.handlers import RotatingFileHandler
 import os
 import pandas as pd
-from io import BytesIO
-import webbrowser
 import sys
-from threading import Timer
-from appdirs import user_data_dir
 from waitress import serve
 import webview
 import threading
@@ -168,13 +161,6 @@ def inject_today_date():
 @app.route("/favicon.ico")
 def favicon():
     return "", 204  # No Content
-
-
-# The static files for the React app are now served automatically by Flask.
-# This custom route is no longer needed and conflicts with the React app's static files.
-# @app.route("/static/<path:filename>")
-# def static_files(filename):
-#     return send_from_directory(static_path, filename)
 
 
 # Route for legacy static files used by Jinja2 templates

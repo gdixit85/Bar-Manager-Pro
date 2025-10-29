@@ -9,7 +9,7 @@ a = Analysis(
     pathex=[],
     binaries=[],
     datas=[('build', 'build'), ('static', 'static'), ('templates', 'templates'), ('import_template.xlsx', '.'), ('instance', 'instance')],
-    hiddenimports=[],
+    hiddenimports=['pythonnet'],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
@@ -31,7 +31,7 @@ exe = EXE(
     bootloader_ignore_signals=False,
     strip=False,
     upx=True,
-    console=True,
+    console=False,
     icon='favicons/logo.ico',
 )
 coll = COLLECT(

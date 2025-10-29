@@ -1,6 +1,6 @@
 ('c:\\Users\\Compu Care\\Desktop\\Projects\\BAR '
  'V3\\build\\BarManagerPro\\BarManagerPro.exe',
- True,
+ False,
  False,
  True,
  ['c:\\Users\\Compu Care\\Desktop\\Projects\\BAR V3\\favicons/logo.ico'],
@@ -70,8 +70,8 @@
  [],
  False,
  False,
- 1761136387,
- [('run.exe',
+ 1761388549,
+ [('runw.exe',
    'C:\\Users\\Compu '
-   'Care\\AppData\\Local\\Programs\\Python\\Python311\\Lib\\site-packages\\PyInstaller\\bootloader\\Windows-64bit-intel\\run.exe',
+   'Care\\AppData\\Local\\Programs\\Python\\Python311\\Lib\\site-packages\\PyInstaller\\bootloader\\Windows-64bit-intel\\runw.exe',
    'EXECUTABLE')])

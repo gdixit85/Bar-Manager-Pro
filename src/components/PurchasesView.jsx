@@ -38,8 +38,8 @@ const PurchaseEntryRow = ({ entry, index, brands, skus, onUpdate, onRemove, onFe
                 <input type="number" min="0" step="0.01" className="w-full bg-white/5 border border-white/20 rounded-lg px-4 py-2 text-white" value={entry.cost_price} onChange={(e) => onUpdate(index, { ...entry, cost_price: e.target.value })} />
             </div>
             <div className="flex-1">
-                <label className="block text-sm font-semibold text-gray-300 mb-2">Selling Price (Optional)</label>
-                <input type="number" min="0" step="0.01" className="w-full bg-white/5 border border-white/20 rounded-lg px-4 py-2 text-white" value={entry.selling_price} onChange={(e) => onUpdate(index, { ...entry, selling_price: e.target.value })} />
+                <label className="block text-sm font-semibold text-gray-300 mb-2">Selling Price</label>
+                <input type="number" min="0" step="0.01" className="w-full bg-white/5 border border-white/20 rounded-lg px-4 py-2 text-white" value={entry.selling_price} onChange={(e) => onUpdate(index, { ...entry, selling_price: e.target.value })} required />
             </div>
             <button onClick={() => onRemove(index)} className="bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600 h-11">
                 <X className="w-5 h-5 mx-auto" />
@@ -75,7 +75,7 @@ const PurchasesView = ({ brands, onPurchaseSuccess }) => {
 
     const handleSubmit = async () => {
         if (!purchaseDate) return showToast("Please select a purchase date.", "error");
-        const validEntries = purchaseEntries.filter(e => e.brand_id && e.sku_id && e.quantity && e.cost_price && parseInt(e.quantity, 10) > 0 && parseFloat(e.cost_price) > 0);
+        const validEntries = purchaseEntries.filter(e => e.brand_id && e.sku_id && e.quantity && e.cost_price && e.selling_price && parseInt(e.quantity, 10) > 0 && parseFloat(e.cost_price) > 0 && parseFloat(e.selling_price) >= 0);
         if (validEntries.length < purchaseEntries.length || validEntries.length === 0) {
             return showToast("Please fill all fields or remove incomplete rows.", "error");
         }

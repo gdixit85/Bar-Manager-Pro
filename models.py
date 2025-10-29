@@ -40,7 +40,9 @@ class Stock(db.Model):
     sku_id = db.Column(db.Integer, db.ForeignKey("skus.id"), nullable=False, index=True)
     quantity_in_stock = db.Column(db.Integer, nullable=False, default=0)
     expiry_date = db.Column(db.Date, nullable=True, index=True)
-    last_updated = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    last_updated = db.Column(
+        db.DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow
+    )
 
 
 class Purchase(db.Model):
@@ -50,7 +52,6 @@ class Purchase(db.Model):
     sku_id = db.Column(db.Integer, db.ForeignKey("skus.id"), nullable=False, index=True)
     quantity = db.Column(db.Integer, nullable=False)
     purchase_price = db.Column(db.Float, nullable=False)
-    selling_price = db.Column(db.Float, nullable=True)
 
 
 class Adjustment(db.Model):
@@ -58,6 +59,9 @@ class Adjustment(db.Model):
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
     date = db.Column(db.Date, nullable=False, index=True)
     sku_id = db.Column(db.Integer, db.ForeignKey("skus.id"), nullable=False, index=True)
+    purchase_batch_id = db.Column(
+        db.Integer, db.ForeignKey("purchase_batches.id"), nullable=True, index=True
+    )
     quantity_adjusted = db.Column(db.Integer, nullable=False)
     reason = db.Column(db.String, nullable=False)
     notes = db.Column(db.String, nullable=True)
@@ -69,6 +73,10 @@ class Sale(db.Model):
     date = db.Column(db.Date, nullable=False, index=True)
     sku_id = db.Column(db.Integer, db.ForeignKey("skus.id"), nullable=False, index=True)
     quantity = db.Column(db.Integer, nullable=False)
+    batch_ids_json = db.Column(db.String, nullable=True)
+    batch_ids_json = db.Column(
+        db.String, nullable=True
+    )  # Store selected batch IDs as JSON
     revenue = db.Column(db.Float, nullable=False)
     vat_amount = db.Column(db.Float, nullable=False)
 
@@ -79,6 +87,7 @@ class DraftSale(db.Model):
     date = db.Column(db.Date, nullable=False, index=True)
     sku_id = db.Column(db.Integer, db.ForeignKey("skus.id"), nullable=False, index=True)
     quantity = db.Column(db.Integer, nullable=False)
+    batch_ids_json = db.Column(db.String, nullable=True)
 
 
 class PurchaseBatch(db.Model):

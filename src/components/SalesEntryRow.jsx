@@ -46,13 +46,27 @@ export const SalesEntryRow = ({ entry, index, brands, skus, onUpdate, onRemove, 
         onUpdate(index, { ...entry, batch_info: batchInfo, quantity: '' });
     };
 
-    // Auto-select first available batch when batches are loaded
+    // When the component loads or the SKU changes, fetch the batches
     useEffect(() => {
-        if (availableBatches.length > 0 && !entry.batch_info && entry.sku_id) {
-            const firstBatch = availableBatches[0];
-            onUpdate(index, { ...entry, batch_info: firstBatch });
+        if (entry.brand_id && entry.sku_id) {
+            fetchAvailableBatches(entry.brand_id, entry.sku_id);
         }
-    }, [availableBatches, entry.sku_id, entry.batch_info]);
+    }, [entry.brand_id, entry.sku_id]); // Rerun when brand or SKU changes
+
+    // When batches are loaded, if a batch is already selected in the draft, ensure it's set
+    useEffect(() => {
+        if (availableBatches.length > 0 && entry.batch_info) {
+            // Find the full batch object from the loaded batches
+            const matchingBatch = availableBatches.find(
+                b => b.purchase_date === entry.batch_info.purchase_date &&
+                     b.selling_price === entry.batch_info.selling_price
+            );
+            if (matchingBatch) {
+                // Update the entry with the full batch info, including the correct remaining_quantity
+                onUpdate(index, { ...entry, batch_info: matchingBatch });
+            }
+        }
+    }, [availableBatches]); // Rerun only when batches are loaded
 
     const batchOptions = availableBatches.map(batch => ({
         value: batch,
