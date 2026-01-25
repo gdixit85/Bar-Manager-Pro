@@ -73,10 +73,7 @@ class Sale(db.Model):
     date = db.Column(db.Date, nullable=False, index=True)
     sku_id = db.Column(db.Integer, db.ForeignKey("skus.id"), nullable=False, index=True)
     quantity = db.Column(db.Integer, nullable=False)
-    batch_ids_json = db.Column(db.String, nullable=True)
-    batch_ids_json = db.Column(
-        db.String, nullable=True
-    )  # Store selected batch IDs as JSON
+    batch_ids_json = db.Column(db.String, nullable=True)  # Store selected batch IDs as JSON
     revenue = db.Column(db.Float, nullable=False)
     vat_amount = db.Column(db.Float, nullable=False)
 
@@ -112,3 +109,4 @@ class Setting(db.Model):
     vat_rate = db.Column(db.Float, nullable=False, default=0.10)
     updated_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
     low_stock_threshold = db.Column(db.Integer, nullable=False, default=10)
+    login_pin = db.Column(db.String(10), nullable=False, default="1234")

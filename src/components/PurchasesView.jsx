@@ -10,7 +10,7 @@ const PurchaseEntryRow = ({ entry, index, brands, skus, onUpdate, onRemove, onFe
 
     const handleBrandChange = (selectedOption) => {
         const brandId = selectedOption ? selectedOption.value : '';
-        onUpdate(index, { ...entry, brand_id: brandId, sku_id: '', quantity: '', cost_price: '', selling_price: '' });
+        onUpdate(index, { ...entry, brand_id: brandId, sku_id: '', quantity: '', purchase_price: '', selling_price: '' });
         if (brandId) onFetchSkus(brandId);
     };
 
@@ -35,7 +35,7 @@ const PurchaseEntryRow = ({ entry, index, brands, skus, onUpdate, onRemove, onFe
             </div>
             <div className="flex-1">
                 <label className="block text-sm font-semibold text-gray-300 mb-2">Cost Price</label>
-                <input type="number" min="0" step="0.01" className="w-full bg-white/5 border border-white/20 rounded-lg px-4 py-2 text-white" value={entry.cost_price} onChange={(e) => onUpdate(index, { ...entry, cost_price: e.target.value })} />
+                <input type="number" min="0" step="0.01" className="w-full bg-white/5 border border-white/20 rounded-lg px-4 py-2 text-white" value={entry.purchase_price} onChange={(e) => onUpdate(index, { ...entry, purchase_price: e.target.value })} />
             </div>
             <div className="flex-1">
                 <label className="block text-sm font-semibold text-gray-300 mb-2">Selling Price</label>
@@ -50,7 +50,7 @@ const PurchaseEntryRow = ({ entry, index, brands, skus, onUpdate, onRemove, onFe
 
 const PurchasesView = ({ brands, onPurchaseSuccess }) => {
     const [purchaseDate, setPurchaseDate] = useState(new Date().toISOString().split('T')[0]);
-    const [purchaseEntries, setPurchaseEntries] = useState([{ brand_id: '', sku_id: '', quantity: '', cost_price: '', selling_price: '' }]);
+    const [purchaseEntries, setPurchaseEntries] = useState([{ brand_id: '', sku_id: '', quantity: '', purchase_price: '', selling_price: '' }]);
     const [skus, setSkus] = useState({});
     const [isLoading, setIsLoading] = useState(false);
 
@@ -67,7 +67,7 @@ const PurchasesView = ({ brands, onPurchaseSuccess }) => {
         setPurchaseEntries(purchaseEntries.map((e, i) => i === index ? updatedEntry : e));
     };
 
-    const handleAddRow = () => setPurchaseEntries([...purchaseEntries, { brand_id: '', sku_id: '', quantity: '', cost_price: '', selling_price: '' }]);
+    const handleAddRow = () => setPurchaseEntries([...purchaseEntries, { brand_id: '', sku_id: '', quantity: '', purchase_price: '', selling_price: '' }]);
     const handleRemoveRow = (index) => {
         if (purchaseEntries.length > 1) setPurchaseEntries(purchaseEntries.filter((_, i) => i !== index));
         else showToast("At least one entry row is required.", "info");
@@ -75,7 +75,7 @@ const PurchasesView = ({ brands, onPurchaseSuccess }) => {
 
     const handleSubmit = async () => {
         if (!purchaseDate) return showToast("Please select a purchase date.", "error");
-        const validEntries = purchaseEntries.filter(e => e.brand_id && e.sku_id && e.quantity && e.cost_price && e.selling_price && parseInt(e.quantity, 10) > 0 && parseFloat(e.cost_price) > 0 && parseFloat(e.selling_price) >= 0);
+        const validEntries = purchaseEntries.filter(e => e.brand_id && e.sku_id && e.quantity && e.purchase_price && e.selling_price && parseInt(e.quantity, 10) > 0 && parseFloat(e.purchase_price) > 0 && parseFloat(e.selling_price) >= 0);
         if (validEntries.length < purchaseEntries.length || validEntries.length === 0) {
             return showToast("Please fill all fields or remove incomplete rows.", "error");
         }
@@ -85,7 +85,7 @@ const PurchasesView = ({ brands, onPurchaseSuccess }) => {
             payload.append('date', purchaseDate);
             payload.append('sku_id', entry.sku_id);
             payload.append('quantity', entry.quantity);
-            payload.append('purchase_price', entry.cost_price);
+            payload.append('purchase_price', entry.purchase_price);
             if (entry.selling_price) {
                 payload.append('selling_price', entry.selling_price);
             }
@@ -98,7 +98,7 @@ const PurchasesView = ({ brands, onPurchaseSuccess }) => {
             const success = results.every(r => r.success);
             if (success) {
                 showToast('All purchases recorded successfully!', 'success');
-                setPurchaseEntries([{ brand_id: '', sku_id: '', quantity: '', cost_price: '', selling_price: '' }]);
+                setPurchaseEntries([{ brand_id: '', sku_id: '', quantity: '', purchase_price: '', selling_price: '' }]);
                 if (onPurchaseSuccess) {
                     onPurchaseSuccess();
                 }

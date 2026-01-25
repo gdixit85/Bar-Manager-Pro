@@ -29,31 +29,16 @@ const ReportsView = () => {
             try {
                 const [year, monthNum] = month.split('-');
                 
-                // 1. Call the API. We no longer pass 'blob'.
-                //    apiService will parse the JSON response automatically.
                 const response = await apiService.post(
                     '/reports',
                     new URLSearchParams({ month: `${year}-${monthNum}` }),
                     'application/x-www-form-urlencoded'
                 );
 
-                // 2. Check for the download_url in the JSON response
-                if (response && response.download_url) {
-                    // 3. Create a link, set its href to the URL, and click it.
-                    const link = document.createElement('a');
-                    
-                    // The URL is relative, e.g., "reports/report_...xlsx"
-                    link.href = response.download_url;
-                    
-                    // Use the friendly download name from the server
-                    link.setAttribute('download', response.download_name || 'monthly-report.xlsx');
-                    
-                    document.body.appendChild(link);
-                    link.click();
-                    document.body.removeChild(link);
+                if (response && response.success) {
+                    showToast(response.message, 'success');
                 } else {
-                    // This will catch errors returned as JSON, e.g., {"error": "..."}
-                    throw new Error(response.error || 'Failed to get download link from server.');
+                    throw new Error(response.error || 'Failed to generate report.');
                 }
 
             } catch (error) {
@@ -79,26 +64,23 @@ const ReportsView = () => {
         }
     };
 
-    const exportReport = () => {
+    const exportReport = async () => {
         if (reportData.length === 0) {
             showToast('No data to export', 'error');
             return;
         }
 
-        const csvContent = [
-            Object.keys(reportData[0]).join(','),
-            ...reportData.map(row => Object.values(row).join(','))
-        ].join('\n');
-
-        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-        const link = document.createElement('a');
-        const url = URL.createObjectURL(blob);
-        link.setAttribute('href', url);
-        link.setAttribute('download', `${reportType}_report_${startDate}_to_${endDate}.csv`);
-        link.style.visibility = 'hidden';
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
+        try {
+            const response = await apiService.post('/export-report', {
+                reportData,
+                reportType,
+                startDate,
+                endDate,
+            });
+            showToast(response.message || 'Report exported successfully!', 'success');
+        } catch (error) {
+            showToast(error.message || 'Could not export report.', 'error');
+        }
     };
 
     return (

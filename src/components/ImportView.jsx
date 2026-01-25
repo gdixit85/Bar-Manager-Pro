@@ -59,13 +59,13 @@ const ImportView = ({ onImportSuccess }) => {
         }
     };
 
-    const downloadTemplate = () => {
-        const link = document.createElement('a');
-        link.href = `${API_BASE_URL}/import_template.xlsx`;
-        link.download = 'import_template.xlsx';
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
+    const downloadTemplate = async () => {
+        try {
+            const response = await apiService.post('/download-template-desktop');
+            showToast(response.message || 'Template saved to Desktop!', 'success');
+        } catch (error) {
+            showToast(error.message || 'Could not save template.', 'error');
+        }
     };
 
     return (
@@ -76,8 +76,9 @@ const ImportView = ({ onImportSuccess }) => {
                     <h3 className="text-xl font-semibold mb-4">Import Instructions</h3>
                     <ul className="list-disc list-inside text-gray-300 space-y-2 mb-4">
                         <li>Download the template file and fill in your data</li>
-                        <li>Brand column: Enter brand names</li>
-                        <li>Size columns (330ml, 650ml, etc.): Enter data in format "Purchase Price: X, Sale Price: Y, Stock: Z"</li>
+                        <li>Brand column: Enter brand names.</li>
+                        <li>Purchase Date column: Enter the date of purchase in YYYY-MM-DD format. If left blank, today's date will be used.</li>
+                        <li>Size columns (330ml, 650ml, etc.): Enter data in format "Purchase Price: X, Sale Price: Y, Stock: Z".</li>
                         <li>Example: "Purchase Price: 100, Sale Price: 150, Stock: 20"</li>
                         <li>Leave cells empty if no data for that size</li>
                     </ul>
@@ -102,20 +103,20 @@ const ImportView = ({ onImportSuccess }) => {
                 {previewData && (
                     <div className="mb-6">
                         <h3 className="text-xl font-semibold mb-4">Preview</h3>
-                        <div className="overflow-x-auto">
+                        <div className="overflow-auto max-h-96">
                             <table className="w-full text-left">
                                 <thead>
-                                    <tr className="border-b border-white/20">
+                                    <tr className="border-b border-white/20 sticky top-0 bg-gray-800">
                                         {previewData.headers.map((header, index) => (
                                             <th key={index} className="py-3 px-4 text-gray-300 font-semibold">{header}</th>
                                         ))}
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {previewData.rows.slice(0, 5).map((row, index) => (
+                                    {previewData.rows.map((row, index) => (
                                         <tr key={index} className="border-b border-white/10">
-                                            {row.map((cell, i) => (
-                                                <td key={i} className="py-3 px-4">{cell || '-'}</td>
+                                            {previewData.headers.map((header, i) => (
+                                               <td key={i} className="py-3 px-4">{row[header] || '-'}</td>
                                             ))}
                                         </tr>
                                     ))}

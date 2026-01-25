@@ -12,12 +12,18 @@ const InventorySummaryView = () => {
         total_value: 0,
         low_stock_count: 0,
     });
+    const [lowStockThreshold, setLowStockThreshold] = useState(10);
     const [loading, setLoading] = useState(true);
     const [page, setPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
     const [brands, setBrands] = useState([]);
     const [selectedBrand, setSelectedBrand] = useState(null);
     const [highlightedRow, setHighlightedRow] = useState(null);
+    const [sortBy, setSortBy] = useState('brand_name');
+    const [sortDirection, setSortDirection] = useState('asc');
+    const [perPage, setPerPage] = useState(20);
+    const [showLowStockOnly, setShowLowStockOnly] = useState(false);
+
 
     const fetchInventorySummary = useCallback(async (pageNum, brandId) => {
         setLoading(true);
@@ -33,6 +39,9 @@ const InventorySummaryView = () => {
                 total_value: data.total_value,
                 low_stock_count: data.low_stock_count,
             });
+            if (typeof data.low_stock_threshold === 'number') {
+                setLowStockThreshold(data.low_stock_threshold);
+            }
             setTotalPages(data.pagination.pages);
         } catch (error) {
             showToast('Failed to load inventory summary', 'error');
@@ -55,6 +64,23 @@ const InventorySummaryView = () => {
 
     useEffect(() => {
         fetchInventorySummary(page, selectedBrand?.value);
+    }, [page, selectedBrand, fetchInventorySummary]);
+
+    // Listen for settings updates and refetch data
+    useEffect(() => {
+        const handleSettingsUpdate = (event) => {
+            // Update the local threshold immediately
+            if (event.detail && typeof event.detail.low_stock_threshold === 'number') {
+                setLowStockThreshold(event.detail.low_stock_threshold);
+            }
+            // Refetch inventory data to get updated low stock count
+            fetchInventorySummary(page, selectedBrand?.value);
+        };
+        
+        window.addEventListener('settingsUpdated', handleSettingsUpdate);
+        return () => {
+            window.removeEventListener('settingsUpdated', handleSettingsUpdate);
+        };
     }, [page, selectedBrand, fetchInventorySummary]);
 
     const handleBrandChange = (option) => {
@@ -113,7 +139,7 @@ const InventorySummaryView = () => {
                                 <tr
                                     key={index}
                                     onClick={() => handleRowClick(index)}
-                                    className={`border-b border-white/10 cursor-pointer ${highlightedRow === index ? 'bg-white/20' : ''} ${item.current_stock < 10 ? 'text-red-400' : ''}`}
+                                    className={`border-b border-white/10 cursor-pointer ${highlightedRow === index ? 'bg-white/20' : ''} ${item.current_stock < lowStockThreshold ? 'text-red-400' : ''}`}
                                 >
                                     <td className="py-3 px-4">{item.brand_name}</td>
                                     <td className="py-3 px-4">{item.sku_size}</td>

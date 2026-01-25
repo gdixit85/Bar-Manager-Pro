@@ -31,12 +31,21 @@ import os
 import pandas as pd
 import sys
 from waitress import serve
-import webview
+try:
+    import webview
+    HAS_WEBVIEW = True
+except ImportError:
+    HAS_WEBVIEW = False
 import threading
 import uuid
 import glob  # For cleanup
+import shutil
 
 APP_AUTHOR = "YourAppName"  # You can change this
+
+
+DEFAULT_VAT_PERCENT = 10
+DEFAULT_LOW_STOCK_THRESHOLD = 10
 
 
 # --- Path Configuration ---
@@ -59,6 +68,13 @@ exe_dir = (
 data_dir = os.path.join(exe_dir, "instance")
 if not os.path.exists(data_dir):
     os.makedirs(data_dir)
+
+# Config file is placed next to the executable
+config_path = os.path.join(data_dir, "config.json")
+if not os.path.exists(config_path):
+    default_config = {"barName": "Visava Bar", "dashboardTitle": "Dashboard"}
+    with open(config_path, "w") as f:
+        json.dump(default_config, f, indent=2)
 
 
 # We will save temporary reports inside the static 'build' folder
@@ -153,6 +169,19 @@ def handle_error(e):
     return jsonify({"error": "Internal Server Error"}), 500
 
 
+def get_or_create_setting():
+    setting = Setting.query.first()
+    if not setting:
+        setting = Setting(
+            vat_rate=DEFAULT_VAT_PERCENT / 100.0,
+            low_stock_threshold=DEFAULT_LOW_STOCK_THRESHOLD,
+            login_pin="1234",
+        )
+        db.session.add(setting)
+        db.session.commit()
+    return setting
+
+
 @app.context_processor
 def inject_today_date():
     return {"today_date": date.today().strftime("%Y-%m-%d")}
@@ -176,33 +205,32 @@ def index():
 
 @app.route("/login", methods=["POST"])
 def login():
-    username = request.form.get("username")
-    password = request.form.get("password")
-    access_logger.info(f"Login attempt: username='{username}', password='{password}'")
-    if username == "admin" and password == "12345":
+    pin = request.form.get("pin")
+    access_logger.info(f"Login attempt with PIN")
+    
+    setting = get_or_create_setting()
+    if pin and pin == setting.login_pin:
         session.permanent = True
         session["logged_in"] = True
         dashboard_data = get_dashboard_data()
         access_logger.info("Login successful")
         return jsonify({"success": True, "dashboardData": dashboard_data})
     else:
-        access_logger.info("Login failed: Invalid credentials")
-        return jsonify({"error": "Invalid credentials"}), 401
+        access_logger.info("Login failed: Invalid PIN")
+        return jsonify({"error": "Invalid PIN"}), 401
 
 
 def get_dashboard_data():
     today = date.today()
     yesterday = today - timedelta(days=1)
-
     # Get settings for thresholds
-    setting = Setting.query.first()
-    low_stock_threshold = setting.low_stock_threshold if setting else 10
-    vat_rate = setting.vat_rate if setting else 0.10
+    setting = get_or_create_setting()
+    low_stock_threshold = setting.low_stock_threshold
+    vat_rate = setting.vat_rate
 
     # Calculate previous day revenue
     yesterday_sales = Sale.query.filter_by(date=yesterday).all()
     previous_day_revenue = sum(sale.revenue for sale in yesterday_sales)
-
     # Calculate today's revenue (all sales for today, both finalized and non-finalized)
     today_sales = Sale.query.filter_by(date=today).all()
     today_revenue = sum(sale.revenue for sale in today_sales)
@@ -276,6 +304,18 @@ def get_dashboard_data():
     }
 
 
+@app.route("/api/config")
+def get_config():
+    try:
+        with open(config_path, "r") as f:
+            config_data = json.load(f)
+        return jsonify(config_data)
+    except FileNotFoundError:
+        return jsonify({"error": "Configuration file not found."}), 404
+    except json.JSONDecodeError:
+        return jsonify({"error": "Invalid configuration file format."}), 500
+
+
 @app.route("/dashboard")
 def dashboard():
     # In a webview environment, session cookies can be unreliable.
@@ -340,8 +380,8 @@ def data_entry():
             # Clear existing drafts for the day. This handles updates and prevents duplication.
             DraftSale.query.filter_by(date=sale_date).delete()
 
-            setting = Setting.query.first()
-            vat_rate = setting.vat_rate if setting else 0.10
+            setting = get_or_create_setting()
+            vat_rate = setting.vat_rate
             total_items = 0
             total_revenue = 0
 
@@ -782,9 +822,8 @@ def inventory_adjustments():
 def inventory_reports():
     # if not session.get("logged_in"):
     #     return jsonify({"error": "Not authenticated"}), 401
-
-    setting = Setting.query.first()
-    low_stock_threshold = setting.low_stock_threshold if setting else 10
+    setting = get_or_create_setting()
+    low_stock_threshold = setting.low_stock_threshold
 
     low_stock_items = []
     stocks = Stock.query.filter(
@@ -983,6 +1022,7 @@ def inventory_summary():
             "total_value": float(total_purchase_value),
             "total_items": total_items,
             "low_stock_count": low_stock_count,
+            "low_stock_threshold": low_stock_threshold,
             "pagination": {
                 "page": batches_page.page,
                 "pages": batches_page.pages,
@@ -1180,25 +1220,26 @@ def reports():
         try:
             year, month = map(int, month_str.split("-"))
             # --- THIS IS THE NEW LOGIC ---
-            # 1. Create a unique filename
-            filename = f"report_{year}_{month}_{uuid.uuid4().hex[:8]}.xlsx"
+            # 1. Create a filename
+            filename = f"{month:02d}-{year}-revenue-report.xlsx"
 
-            # 2. Define the full system path to save the file
+            # 2. Get user's desktop path
+            desktop_path = os.path.join(os.path.expanduser("~"), "Desktop")
+            reports_dir = os.path.join(desktop_path, "Reports")
+            if not os.path.exists(reports_dir):
+                os.makedirs(reports_dir)
+
+            # 3. Define the full system path to save the file
             save_path = os.path.join(reports_dir, filename)
 
-            # 3. Define the URL the frontend will use to download it
-            # (It's just "reports/filename.xlsx" because it's inside the static folder)
-            download_url = f"reports/{filename}"
-
-            # 4. Call the modified generator function
+            # 4. Call the generator function
             generate_monthly_report(year, month, save_path)
 
-            # 5. Return the URL as JSON
+            # 5. Return a success message with the path
             return jsonify(
                 {
                     "success": True,
-                    "download_url": download_url,
-                    "download_name": f"{month:02d}-{year}-revenue-report.xlsx",  # Send the desired name
+                    "message": f"Report saved to your Desktop as {filename}",
                 }
             )
         except ValueError:
@@ -1447,6 +1488,7 @@ def settings_brands():
                 db.session.add(new_stock)
 
                 db.session.commit()
+                cache.delete_memoized(get_brands)
                 return jsonify(
                     {
                         "success": True,
@@ -1468,6 +1510,7 @@ def settings_brands():
                 db.session.add(new_stock)
 
                 db.session.commit()
+                cache.delete_memoized(get_brands)
                 return jsonify(
                     {
                         "success": True,
@@ -1540,6 +1583,7 @@ def delete_brand(brand_id):
 
         db.session.delete(brand)
         db.session.commit()
+        cache.delete_memoized(get_brands)
         return jsonify(
             {
                 "success": True,
@@ -1570,6 +1614,7 @@ def delete_sku(sku_id):
 
         db.session.delete(sku)
         db.session.commit()
+        cache.delete_memoized(get_brands)
         return jsonify(
             {
                 "success": True,
@@ -1604,6 +1649,7 @@ def edit_brand(brand_id):
     try:
         brand.name = new_name
         db.session.commit()
+        cache.delete_memoized(get_brands)
         return jsonify(
             {"success": True, "message": f"Brand name updated to '{new_name}'."}
         )
@@ -1685,6 +1731,7 @@ def settings():
     if request.method == "POST":
         vat_rate = request.form.get("vat_rate")
         low_stock_threshold = request.form.get("low_stock_threshold")
+        new_pin = request.form.get("login_pin")
 
         if vat_rate is None or low_stock_threshold is None:
             return (
@@ -1705,6 +1752,11 @@ def settings():
                     jsonify({"error": "Low stock threshold must be non-negative"}),
                     400,
                 )
+            
+            # Validate PIN if provided
+            if new_pin:
+                if not new_pin.isdigit() or len(new_pin) < 4 or len(new_pin) > 6:
+                    return jsonify({"error": "PIN must be 4-6 digits"}), 400
 
         except ValueError:
             return jsonify({"error": "Invalid input values"}), 400
@@ -1713,26 +1765,27 @@ def settings():
         if setting:
             setting.vat_rate = vat_rate / 100
             setting.low_stock_threshold = low_stock_threshold
+            if new_pin:
+                setting.login_pin = new_pin
             setting.updated_at = datetime.utcnow()
         else:
             setting = Setting(
-                vat_rate=vat_rate / 100, low_stock_threshold=low_stock_threshold
+                vat_rate=vat_rate / 100, 
+                low_stock_threshold=low_stock_threshold,
+                login_pin=new_pin if new_pin else "1234"
             )
             db.session.add(setting)
 
         db.session.commit()
         return jsonify({"success": True, "message": f"Settings updated successfully"})
 
-    setting = Setting.query.first()
-    if not setting:
-        setting = Setting()
-        db.session.add(setting)
-        db.session.commit()
+    setting = get_or_create_setting()
 
     return jsonify(
         {
             "vat_rate": setting.vat_rate * 100,
             "low_stock_threshold": setting.low_stock_threshold,
+            "login_pin": setting.login_pin,
         }
     )
 
@@ -1818,9 +1871,6 @@ def restore_database():
 
 @app.route("/edit_day/<string:date_str>", methods=["GET"])
 def get_day_for_edit(date_str):
-    # if not session.get("logged_in"):
-    #     return jsonify({"error": "Not authenticated"}), 401
-
     try:
         selected_date = datetime.strptime(date_str, "%Y-%m-%d").date()
         sales = (
@@ -1833,42 +1883,18 @@ def get_day_for_edit(date_str):
 
         sales_data = []
         for sale in sales:
-            # Get the price that was effective at the time of sale
-            price = (
+            # Correctly fetch the live total inventory from the Stock table
+            stock = Stock.query.filter_by(sku_id=sale.sku_id).first()
+            current_inventory = stock.quantity_in_stock if stock else 0
+
+            # Get the historical price that was effective at the time of the original sale
+            price_entry = (
                 Price.query.filter_by(sku_id=sale.sku_id)
                 .filter(Price.effective_date <= sale.date)
                 .order_by(Price.effective_date.desc())
                 .first()
             )
-            selling_price = price.price if price else 0
-
-            # Get batch information for the sale (simplified - get first batch for SKU)
-            first_batch = (
-                PurchaseBatch.query.filter(
-                    PurchaseBatch.purchase.has(sku_id=sale.sku_id)
-                )
-                .order_by(PurchaseBatch.id)
-                .first()
-            )
-
-            batch_info = None
-            if first_batch:
-                # Get the price effective at the time of purchase for this batch
-                batch_price = (
-                    Price.query.filter_by(sku_id=sale.sku_id)
-                    .filter(Price.effective_date <= first_batch.purchase.date)
-                    .order_by(Price.effective_date.desc())
-                    .first()
-                )
-                batch_selling_price = batch_price.price if batch_price else 0
-
-                batch_info = {
-                    "batch_ids": [first_batch.id],
-                    "selling_price": float(batch_selling_price),
-                    "remaining_quantity": first_batch.remaining_quantity,
-                    "purchase_date": first_batch.purchase.date.strftime("%Y-%m-%d"),
-                    "display_text": f"₹{batch_selling_price:.2f} - {first_batch.remaining_quantity} units ({first_batch.purchase.date.strftime('%d/%m/%Y')})",
-                }
+            historical_selling_price = price_entry.price if price_entry else 0.0
 
             sales_data.append(
                 {
@@ -1877,8 +1903,10 @@ def get_day_for_edit(date_str):
                     "sku_id": sale.sku_id,
                     "quantity": sale.quantity,
                     "revenue": float(sale.revenue),
-                    "selling_price": float(selling_price),
-                    "batch_info": batch_info,  # Include batch info for frontend
+                    # This is the price from the original sale
+                    "selling_price": float(historical_selling_price),
+                    # This is the live, current inventory for validation
+                    "current_inventory": current_inventory,
                 }
             )
         return jsonify({"sales": sales_data})
@@ -1889,214 +1917,158 @@ def get_day_for_edit(date_str):
 
 @app.route("/update_day_sales", methods=["POST"])
 def update_day_sales():
-    # if not session.get("logged_in"):
-    #     return jsonify({"error": "Not authenticated"}), 401
-
     try:
-        date_str = request.json.get("date")
+        data = request.get_json()
+        date_str = data.get("date")
+        updates = data.get("updates", [])
+        new_sales = data.get("newSales", [])
+
         if not date_str:
             return jsonify({"error": "Date is required"}), 400
 
         sale_date = datetime.strptime(date_str, "%Y-%m-%d").date()
 
-        updates = request.json.get("updates", [])
-        newSales = request.json.get("newSales", [])
         setting = Setting.query.first()
         vat_rate = setting.vat_rate if setting else 0.10
 
-        # Handle updates to existing sales
+        # 1. Handle updates to existing sales
         for update in updates:
-            if "sale_id" in update:
-                # Update existing sale
-                sale_id = update.get("sale_id")
-                new_quantity = update.get("quantity")
+            sale_id = update.get("sale_id")
+            new_quantity = int(update.get("quantity"))
 
-                sale = db.session.get(Sale, sale_id)
-                if sale:
-                    old_quantity = sale.quantity
-                    quantity_diff = new_quantity - old_quantity
-
-                    # Update batch allocations for the quantity difference
-                    if quantity_diff != 0:
-                        # Get the batch_ids from the update (assuming they are provided)
-                        batch_ids = update.get("batch_ids", [])
-                        if not batch_ids:
-                            # If no batch_ids provided, try to find the original batch allocation
-                            # This is a simplified approach - in a real system you'd store batch allocations per sale
-                            first_batch = (
-                                PurchaseBatch.query.filter(
-                                    PurchaseBatch.purchase.has(sku_id=sale.sku_id)
-                                )
-                                .order_by(PurchaseBatch.id)
-                                .first()
-                            )
-                            if first_batch:
-                                batch_ids = [first_batch.id]
-
-                        if batch_ids:
-                            allocated_quantity = 0
-                            for batch_id in batch_ids:
-                                if allocated_quantity >= abs(quantity_diff):
-                                    break
-
-                                batch = db.session.get(PurchaseBatch, batch_id)
-                                if batch and batch.purchase.sku_id == sale.sku_id:
-                                    if quantity_diff > 0:  # Increasing quantity
-                                        take_quantity = min(
-                                            quantity_diff - allocated_quantity,
-                                            batch.remaining_quantity,
-                                        )
-                                        if take_quantity > 0:
-                                            batch.remaining_quantity -= take_quantity
-                                            batch.allocated_quantity += take_quantity
-                                            batch.updated_at = datetime.utcnow()
-                                            allocated_quantity += take_quantity
-                                    else:  # Decreasing quantity
-                                        return_quantity = min(
-                                            abs(quantity_diff) - allocated_quantity,
-                                            batch.allocated_quantity,
-                                        )
-                                        if return_quantity > 0:
-                                            batch.remaining_quantity += return_quantity
-                                            batch.allocated_quantity -= return_quantity
-                                            batch.updated_at = datetime.utcnow()
-                                            allocated_quantity += return_quantity
-
-                            if allocated_quantity < abs(quantity_diff):
-                                db.session.rollback()
-                                return (
-                                    jsonify(
-                                        {
-                                            "error": f"Insufficient inventory for SKU {sale.sku_id}. Available: {allocated_quantity}"
-                                        }
-                                    ),
-                                    400,
-                                )
-
-                    # Update total stock
-                    stock = Stock.query.filter_by(sku_id=sale.sku_id).first()
-                    if stock:
-                        stock.quantity_in_stock -= quantity_diff
-                        stock.last_updated = datetime.utcnow()
-
-                    sale.quantity = new_quantity
-                    # Recalculate revenue and VAT using the price effective at the time of sale
-                    # Use the batch price if batch_ids are provided, otherwise use historical price
-                    batch_ids_for_price = update.get("batch_ids", [])
-                    if batch_ids_for_price:
-                        # Get price from the selected batch
-                        first_batch = db.session.get(
-                            PurchaseBatch, batch_ids_for_price[0]
-                        )
-                        if first_batch:
-                            price = (
-                                Price.query.filter_by(sku_id=sale.sku_id)
-                                .filter(
-                                    Price.effective_date <= first_batch.purchase.date
-                                )
-                                .order_by(Price.effective_date.desc())
-                                .first()
-                            )
-                        else:
-                            price = None
-                    else:
-                        # Fallback to historical price at sale date
-                        price = (
-                            Price.query.filter_by(sku_id=sale.sku_id)
-                            .filter(Price.effective_date <= sale.date)
-                            .order_by(Price.effective_date.desc())
-                            .first()
-                        )
-                    if price:
-                        sale.revenue = price.price * new_quantity
-                        sale.vat_amount = sale.revenue * vat_rate
-
-        # Handle new sales
-        for new_sale_data in newSales:
-            brand_id = new_sale_data.get("brand_id")
-            sku_id = new_sale_data.get("sku_id")
-            quantity = new_sale_data.get("quantity")
-            batch_ids = new_sale_data.get("batch_ids", [])
-
-            if not all([brand_id, sku_id, quantity]):
+            sale = db.session.get(Sale, sale_id)
+            if not sale:
                 continue
 
-            quantity = int(quantity)
-            if quantity <= 0:
+            old_quantity = sale.quantity
+            quantity_diff = new_quantity - old_quantity
+
+            if quantity_diff == 0:
                 continue
 
-            # Allocate quantity from available batches
-            allocated_quantity = 0
-            for batch_id in batch_ids:
-                if allocated_quantity >= quantity:
-                    break
-
-                batch = db.session.get(PurchaseBatch, batch_id)
-                if (
-                    batch
-                    and batch.purchase.sku_id == sku_id
-                    and batch.remaining_quantity > 0
-                ):
-                    take_quantity = min(
-                        quantity - allocated_quantity, batch.remaining_quantity
-                    )
-                    batch.remaining_quantity -= take_quantity
-                    batch.allocated_quantity += take_quantity
-                    batch.updated_at = datetime.utcnow()
-                    allocated_quantity += take_quantity
-
-            if allocated_quantity < quantity:
-                # For Edit Day, we log a warning but still proceed with the sale.
-                # This allows for correcting historical data even if current stock is low.
-                error_logger.warning(
-                    f"Partial or no allocation for Edit Day sale: requested {quantity}, "
-                    f"allocated {allocated_quantity} for SKU {sku_id}. "
-                    "Proceeding with sale creation."
+            stock = Stock.query.filter_by(sku_id=sale.sku_id).first()
+            if not stock:
+                db.session.rollback()
+                return (
+                    jsonify(
+                        {"error": f"No stock record found for SKU ID {sale.sku_id}"}
+                    ),
+                    400,
                 )
 
-            # Update total stock
-            stock = Stock.query.filter_by(sku_id=sku_id).first()
-            if stock:
-                stock.quantity_in_stock -= quantity
-                stock.last_updated = datetime.utcnow()
-
-            # Get price effective at the time of sale - use batch price if available
-            if batch_ids:
-                # Use price from the selected batch
-                first_batch = db.session.get(PurchaseBatch, batch_ids[0])
-                if first_batch:
-                    price = (
-                        Price.query.filter_by(sku_id=sku_id)
-                        .filter(Price.effective_date <= first_batch.purchase.date)
-                        .order_by(Price.effective_date.desc())
-                        .first()
+            if quantity_diff > 0:  # INCREASE in sale quantity
+                if stock.quantity_in_stock < quantity_diff:
+                    db.session.rollback()
+                    return (
+                        jsonify(
+                            {
+                                "error": f"Insufficient stock for {sale.sku.brand.name} {sale.sku.size}. Required: {quantity_diff}, Available: {stock.quantity_in_stock}"
+                            }
+                        ),
+                        400,
                     )
-                else:
-                    price = None
-            else:
-                # Fallback to historical price at sale date
-                price = (
-                    Price.query.filter_by(sku_id=sku_id)
-                    .filter(Price.effective_date <= sale_date)
-                    .order_by(Price.effective_date.desc())
+
+                # Decrease stock from the oldest batches first
+                batches = (
+                    PurchaseBatch.query.join(Purchase)
+                    .filter(
+                        Purchase.sku_id == sale.sku_id,
+                        PurchaseBatch.remaining_quantity > 0,
+                    )
+                    .order_by(Purchase.date)
+                    .all()
+                )
+                temp_diff = quantity_diff
+                for batch in batches:
+                    if temp_diff == 0:
+                        break
+                    take = min(temp_diff, batch.remaining_quantity)
+                    batch.remaining_quantity -= take
+                    temp_diff -= take
+            else:  # DECREASE in sale quantity
+                # Return stock to the newest batch first
+                batch_to_return_to = (
+                    PurchaseBatch.query.join(Purchase)
+                    .filter(Purchase.sku_id == sale.sku_id)
+                    .order_by(Purchase.date.desc())
                     .first()
                 )
+                if batch_to_return_to:
+                    batch_to_return_to.remaining_quantity += abs(quantity_diff)
+                else:
+                    error_logger.warning(
+                        f"Could not find any batch for SKU {sale.sku_id} to return stock to."
+                    )
 
-            if not price:
+            stock.quantity_in_stock -= quantity_diff
+            stock.last_updated = datetime.utcnow()
+
+            price_entry = (
+                Price.query.filter_by(sku_id=sale.sku_id)
+                .filter(Price.effective_date <= sale.date)
+                .order_by(Price.effective_date.desc())
+                .first()
+            )
+            historical_price = price_entry.price if price_entry else 0.0
+
+            sale.quantity = new_quantity
+            sale.revenue = historical_price * new_quantity
+            sale.vat_amount = sale.revenue * vat_rate
+
+        # 2. Handle newly added sales
+        for new_sale_data in new_sales:
+            sku_id = new_sale_data.get("sku_id")
+            quantity = int(new_sale_data.get("quantity"))
+
+            if not sku_id or quantity <= 0:
+                continue
+
+            stock = Stock.query.filter_by(sku_id=sku_id).first()
+            sku = db.session.get(SKU, sku_id)
+            if not stock or not sku:
+                db.session.rollback()
+                return jsonify({"error": f"Invalid SKU ID {sku_id} in new sales."}), 400
+
+            if stock.quantity_in_stock < quantity:
                 db.session.rollback()
                 return (
                     jsonify(
                         {
-                            "error": f"No price found for SKU {sku_id} on date {sale_date}"
+                            "error": f"Insufficient stock for {sku.brand.name} {sku.size}. Required: {quantity}, Available: {stock.quantity_in_stock}"
                         }
                     ),
                     400,
                 )
 
-            revenue = price.price * quantity
+            # Decrease stock from oldest batches
+            batches = (
+                PurchaseBatch.query.join(Purchase)
+                .filter(Purchase.sku_id == sku_id, PurchaseBatch.remaining_quantity > 0)
+                .order_by(Purchase.date)
+                .all()
+            )
+            temp_qty = quantity
+            for batch in batches:
+                if temp_qty == 0:
+                    break
+                take = min(temp_qty, batch.remaining_quantity)
+                batch.remaining_quantity -= take
+                temp_qty -= take
+
+            stock.quantity_in_stock -= quantity
+            stock.last_updated = datetime.utcnow()
+
+            price_entry = (
+                Price.query.filter_by(sku_id=sku_id)
+                .filter(Price.effective_date <= sale_date)
+                .order_by(Price.effective_date.desc())
+                .first()
+            )
+            historical_price = price_entry.price if price_entry else 0.0
+
+            revenue = historical_price * quantity
             vat_amount = revenue * vat_rate
 
-            # Create new sale
             new_sale = Sale(
                 date=sale_date,
                 sku_id=sku_id,
@@ -2108,13 +2080,20 @@ def update_day_sales():
 
         db.session.commit()
         return jsonify({"success": True, "message": "Sales updated successfully"})
+
     except ValueError:
         db.session.rollback()
-        return jsonify({"error": "Invalid date or quantity format"}), 400
+        return (
+            jsonify({"error": "Invalid quantity format. Please use whole numbers."}),
+            400,
+        )
     except Exception as e:
         db.session.rollback()
         error_logger.error(f"Error updating day sales: {str(e)}", exc_info=True)
-        return jsonify({"error": "Failed to update sales"}), 500
+        return (
+            jsonify({"error": "An unexpected error occurred while updating sales."}),
+            500,
+        )
 
 
 @app.route("/delete_sale/<int:sale_id>", methods=["POST"])
@@ -2180,9 +2159,10 @@ def preview_import():
     if file and file.filename.endswith((".xlsx", ".xls")):
         try:
             error_logger.info(f"Starting preview import for file: {file.filename}")
-            df = pd.read_excel(file)
+            df = pd.read_excel(file, sheet_name=0)
+            df = df.fillna("")
             headers = df.columns.tolist()
-            rows = df.head(5).values.tolist()
+            rows = df.head(20).to_dict(orient="records")
             error_logger.info(
                 f"Preview successful for {file.filename}: {len(headers)} headers, {len(rows)} rows"
             )
@@ -2191,7 +2171,7 @@ def preview_import():
             error_logger.error(
                 f"Preview error for {file.filename}: {str(e)}", exc_info=True
             )
-            return jsonify({"error": "Failed to preview file"}), 500
+            return jsonify({"error": f"Failed to preview file: {str(e)}"}), 500
     else:
         error_logger.warning(f"Invalid file type for preview: {file.filename}")
         return jsonify({"error": "Invalid file type"}), 400
@@ -2218,6 +2198,7 @@ def import_data():
             # Validate headers
             expected_headers = [
                 "Brand",
+                "Purchase Date",
                 "330ml",
                 "650ml",
                 "90ml",
@@ -2242,6 +2223,17 @@ def import_data():
                         errors.append(f"Row {index + 2}: Brand name is required")
                         continue
 
+                    # Get purchase date, with fallback to today
+                    purchase_date = date.today()
+                    if "Purchase Date" in row and pd.notna(row["Purchase Date"]):
+                        try:
+                            purchase_date = pd.to_datetime(row["Purchase Date"]).date()
+                        except (ValueError, TypeError):
+                            errors.append(
+                                f"Row {index + 2}: Invalid Purchase Date format. Please use YYYY-MM-DD."
+                            )
+                            continue
+
                     # Find or create brand
                     brand = Brand.query.filter(Brand.name.ilike(brand_name)).first()
                     if not brand:
@@ -2251,9 +2243,19 @@ def import_data():
                         error_logger.info(f"Created new brand: {brand_name}")
 
                     # Process each size column
-                    for size_col in expected_headers[1:]:
+                    for size_col in expected_headers[
+                        2:
+                    ]:  # Skip Brand and Purchase Date
+                        if (
+                            size_col == "Purchase Date"
+                        ):  # Safeguard to prevent processing date column
+                            continue
+
+                        if pd.isna(row[size_col]) or str(row[size_col]).strip() == "":
+                            continue
+
                         cell_value = str(row[size_col]).strip()
-                        if cell_value and cell_value.lower() != "nan":
+                        if cell_value:
                             # Parse format: "Purchase Price: 100, Sale Price: 150, Stock: 20"
                             try:
                                 parts = [part.strip() for part in cell_value.split(",")]
@@ -2288,7 +2290,11 @@ def import_data():
                                     db.session.flush()
 
                                     # Add initial price
-                                    price = Price(sku_id=sku.id, price=sale_price)
+                                    price = Price(
+                                        sku_id=sku.id,
+                                        price=sale_price,
+                                        effective_date=purchase_date,
+                                    )
                                     db.session.add(price)
 
                                     # Add initial stock
@@ -2303,7 +2309,7 @@ def import_data():
                                             sku_id=sku.id,
                                             quantity=stock_qty,
                                             purchase_price=purchase_price,
-                                            date=date.today(),
+                                            date=purchase_date,
                                         )
                                         db.session.add(purchase)
                                         db.session.flush()  # Get purchase.id
@@ -2332,7 +2338,7 @@ def import_data():
                                         new_price = Price(
                                             sku_id=sku.id,
                                             price=sale_price,
-                                            effective_date=date.today(),
+                                            effective_date=purchase_date,
                                         )
                                         db.session.add(new_price)
 
@@ -2352,7 +2358,7 @@ def import_data():
                                             sku_id=sku.id,
                                             quantity=stock_qty,
                                             purchase_price=purchase_price,
-                                            date=date.today(),
+                                            date=purchase_date,
                                         )
                                         db.session.add(purchase)
                                         db.session.flush()  # Get purchase.id
@@ -2417,6 +2423,7 @@ def settings_import():
                 # Validate headers
                 expected_headers = [
                     "Brand",
+                    "Purchase Date",
                     "330ml",
                     "650ml",
                     "90ml",
@@ -2443,6 +2450,20 @@ def settings_import():
                             errors.append(f"Row {index + 2}: Brand name is required")
                             continue
 
+                        # Get purchase date, with fallback to today
+                        purchase_date = date.today()
+                        if "Purchase Date" in row and pd.notna(row["Purchase Date"]):
+                            try:
+                                # Pandas often reads dates as timestamps, so we convert
+                                purchase_date = pd.to_datetime(
+                                    row["Purchase Date"]
+                                ).date()
+                            except (ValueError, TypeError):
+                                errors.append(
+                                    f"Row {index + 2}: Invalid Purchase Date format. Please use YYYY-MM-DD."
+                                )
+                                continue
+
                         # Find or create brand
                         brand = Brand.query.filter(Brand.name.ilike(brand_name)).first()
                         if not brand:
@@ -2454,9 +2475,22 @@ def settings_import():
                             )
 
                         # Process each size column
-                        for size_col in expected_headers[1:]:
+                        for size_col in expected_headers[
+                            2:
+                        ]:  # Skip Brand and Purchase Date
+                            if (
+                                size_col == "Purchase Date"
+                            ):  # Safeguard to prevent processing date column
+                                continue
+
+                            if (
+                                pd.isna(row[size_col])
+                                or str(row[size_col]).strip() == ""
+                            ):
+                                continue
+
                             cell_value = str(row[size_col]).strip()
-                            if cell_value and cell_value.lower() != "nan":
+                            if cell_value:
                                 # Parse format: "Purchase Price: 100, Sale Price: 150, Stock: 20"
                                 try:
                                     parts = [
@@ -2496,7 +2530,11 @@ def settings_import():
                                         db.session.flush()
 
                                         # Add initial price
-                                        price = Price(sku_id=sku.id, price=sale_price)
+                                        price = Price(
+                                            sku_id=sku.id,
+                                            price=sale_price,
+                                            effective_date=purchase_date,
+                                        )
                                         db.session.add(price)
 
                                         # Add initial stock
@@ -2511,7 +2549,7 @@ def settings_import():
                                                 sku_id=sku.id,
                                                 quantity=stock_qty,
                                                 purchase_price=purchase_price,
-                                                date=date.today(),
+                                                date=purchase_date,
                                             )
                                             db.session.add(purchase)
                                         error_logger.info(
@@ -2531,7 +2569,7 @@ def settings_import():
                                             new_price = Price(
                                                 sku_id=sku.id,
                                                 price=sale_price,
-                                                effective_date=date.today(),
+                                                effective_date=purchase_date,
                                             )
                                             db.session.add(new_price)
 
@@ -2554,7 +2592,7 @@ def settings_import():
                                                 sku_id=sku.id,
                                                 quantity=stock_qty,
                                                 purchase_price=purchase_price,
-                                                date=date.today(),
+                                                date=purchase_date,
                                             )
                                             db.session.add(purchase)
                                         error_logger.info(
@@ -2704,20 +2742,84 @@ def logout():
     return jsonify({"success": True})
 
 
-@app.route("/import_template.xlsx")
-def download_import_template():
-    return send_file(resource_path("import_template.xlsx"), as_attachment=True)
+@app.route("/download-template-desktop", methods=["POST"])
+def download_template_desktop():
+    try:
+        desktop_path = os.path.join(os.path.expanduser("~"), "Desktop")
+
+        if not os.path.isdir(desktop_path):
+            return jsonify({"error": "Desktop directory not found."}), 404
+
+        source_path = resource_path("import_template.xlsx")
+        destination_path = os.path.join(desktop_path, "import_template.xlsx")
+
+        shutil.copy(source_path, destination_path)
+
+        return jsonify({"success": True, "message": "Template saved to your Desktop."})
+    except Exception as e:
+        error_logger.error(f"Error saving template to desktop: {str(e)}", exc_info=True)
+        return jsonify({"error": "Could not save file to Desktop."}), 500
+
+
+@app.route("/export-report", methods=["POST"])
+def export_report():
+    try:
+        data = request.get_json()
+        report_data = data.get("reportData")
+        report_type = data.get("reportType")
+        start_date = data.get("startDate")
+        end_date = data.get("endDate")
+
+        if not report_data:
+            return jsonify({"error": "No data to export."}), 400
+
+        desktop_path = os.path.join(os.path.expanduser("~"), "Desktop")
+        reports_dir = os.path.join(desktop_path, "Reports")
+        if not os.path.exists(reports_dir):
+            os.makedirs(reports_dir)
+
+        filename = f"{report_type}_report_{start_date}_to_{end_date}.csv"
+        save_path = os.path.join(reports_dir, filename)
+
+        df = pd.DataFrame(report_data)
+        df.to_csv(save_path, index=False)
+
+        return jsonify(
+            {"success": True, "message": f"Report saved to Desktop/Reports/{filename}"}
+        )
+    except Exception as e:
+        error_logger.error(f"Error exporting report: {str(e)}", exc_info=True)
+        return jsonify({"error": "Could not save report."}), 500
 
 
 def start_flask():
     """Run Flask server in a separate thread"""
     with app.app_context():
         db.create_all()
+        
+        # --- Auto-migration for login_pin ---
+        try:
+            with db.engine.connect() as conn:
+                # Check if column exists
+                from sqlalchemy import text
+                result = conn.execute(text("PRAGMA table_info(settings)"))
+                columns = [row[1] for row in result]
+                if 'login_pin' not in columns:
+                    print("Migrating database: Adding login_pin column...")
+                    conn.execute(text('ALTER TABLE settings ADD COLUMN login_pin VARCHAR(6) DEFAULT "1234"'))
+                    conn.commit()
+                    print("Migration successful.")
+        except Exception as e:
+            print(f"Migration warning: {e}")
+        # ------------------------------------
     serve(app, host="127.0.0.1", port=5000, threads=8)
 
 
 def create_window():
     """Create and show the webview window"""
+    if not HAS_WEBVIEW:
+        print("Webview not available. Run in browser at http://127.0.0.1:5000/")
+        return
     webview.create_window(
         "Bar Manager Pro",
         "http://127.0.0.1:5000/",

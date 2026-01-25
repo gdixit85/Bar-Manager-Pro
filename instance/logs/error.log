@@ -1,85 +1,420 @@
-Error generating monthly report: Query must be a string unless using sqlalchemy.
+Error: (sqlite3.OperationalError) no such column: settings.login_pin
+[SQL: SELECT settings.id AS settings_id, settings.vat_rate AS settings_vat_rate, settings.updated_at AS settings_updated_at, settings.low_stock_threshold AS settings_low_stock_threshold, settings.login_pin AS settings_login_pin 
+FROM settings
+ LIMIT ? OFFSET ?]
+[parameters: (1, 0)]
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
 Traceback (most recent call last):
-  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\app.py", line 1170, in reports
-    excel_data = generate_monthly_report(year, month)
-                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\app.py", line 1317, in generate_monthly_report
-    df_daily_sales = pd.read_sql(daily_sales_query.statement, db.session.bind)
-                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\pandas\io\sql.py", line 635, in read_sql
-    return pandas_sql.read_query(
-           ^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\pandas\io\sql.py", line 2266, in read_query
-    cursor = self.execute(sql, params)
-             ^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\pandas\io\sql.py", line 2198, in execute
-    raise TypeError("Query must be a string unless using sqlalchemy.")
-TypeError: Query must be a string unless using sqlalchemy.
-Error generating monthly report: Query must be a string unless using sqlalchemy.
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1965, in _exec_single_context
+    self.dialect.do_execute(
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\engine\default.py", line 921, in do_execute
+    cursor.execute(statement, parameters)
+sqlite3.OperationalError: no such column: settings.login_pin
+
+The above exception was the direct cause of the following exception:
+
 Traceback (most recent call last):
-  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\app.py", line 1170, in reports
-    excel_data = generate_monthly_report(year, month)
-                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\app.py", line 1317, in generate_monthly_report
-    df_daily_sales = pd.read_sql(
-                     ^^^^^^^^^^^^
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\pandas\io\sql.py", line 635, in read_sql
-    return pandas_sql.read_query(
-           ^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\pandas\io\sql.py", line 2266, in read_query
-    cursor = self.execute(sql, params)
-             ^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\pandas\io\sql.py", line 2198, in execute
-    raise TypeError("Query must be a string unless using sqlalchemy.")
-TypeError: Query must be a string unless using sqlalchemy.
-Error generating monthly report: Query must be a string unless using sqlalchemy.
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\flask\app.py", line 867, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\flask\app.py", line 852, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\app.py", line 326, in dashboard
+    return jsonify(get_dashboard_data())
+                   ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\app.py", line 227, in get_dashboard_data
+    setting = get_or_create_setting()
+              ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\app.py", line 173, in get_or_create_setting
+    setting = Setting.query.first()
+              ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\orm\query.py", line 2743, in first
+    return self.limit(1)._iter().first()  # type: ignore
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\orm\query.py", line 2842, in _iter
+    result: Union[ScalarResult[_T], Result[_T]] = self.session.execute(
+                                                  ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\orm\session.py", line 2262, in execute
+    return self._execute_internal(
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\orm\session.py", line 2144, in _execute_internal
+    result: Result[Any] = compile_state_cls.orm_execute_statement(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\orm\context.py", line 293, in orm_execute_statement
+    result = conn.execute(
+             ^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1412, in execute
+    return meth(
+           ^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\sql\elements.py", line 515, in _execute_on_connection
+    return connection._execute_clauseelement(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1635, in _execute_clauseelement
+    ret = self._execute_context(
+          ^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1844, in _execute_context
+    return self._exec_single_context(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1984, in _exec_single_context
+    self._handle_dbapi_exception(
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\engine\base.py", line 2339, in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1965, in _exec_single_context
+    self.dialect.do_execute(
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\engine\default.py", line 921, in do_execute
+    cursor.execute(statement, parameters)
+sqlalchemy.exc.OperationalError: (sqlite3.OperationalError) no such column: settings.login_pin
+[SQL: SELECT settings.id AS settings_id, settings.vat_rate AS settings_vat_rate, settings.updated_at AS settings_updated_at, settings.low_stock_threshold AS settings_low_stock_threshold, settings.login_pin AS settings_login_pin 
+FROM settings
+ LIMIT ? OFFSET ?]
+[parameters: (1, 0)]
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+Error: (sqlite3.OperationalError) no such column: settings.login_pin
+[SQL: SELECT settings.id AS settings_id, settings.vat_rate AS settings_vat_rate, settings.updated_at AS settings_updated_at, settings.low_stock_threshold AS settings_low_stock_threshold, settings.login_pin AS settings_login_pin 
+FROM settings
+ LIMIT ? OFFSET ?]
+[parameters: (1, 0)]
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
 Traceback (most recent call last):
-  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\app.py", line 1170, in reports
-    excel_data = generate_monthly_report(year, month)
-                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\app.py", line 1317, in generate_monthly_report
-    df_daily_sales = pd.read_sql(
-                     ^^^^^^^^^^^^
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\pandas\io\sql.py", line 635, in read_sql
-    return pandas_sql.read_query(
-           ^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\pandas\io\sql.py", line 2266, in read_query
-    cursor = self.execute(sql, params)
-             ^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\pandas\io\sql.py", line 2198, in execute
-    raise TypeError("Query must be a string unless using sqlalchemy.")
-TypeError: Query must be a string unless using sqlalchemy.
-Error generating monthly report: Can only use .dt accessor with datetimelike values
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1965, in _exec_single_context
+    self.dialect.do_execute(
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\engine\default.py", line 921, in do_execute
+    cursor.execute(statement, parameters)
+sqlite3.OperationalError: no such column: settings.login_pin
+
+The above exception was the direct cause of the following exception:
+
 Traceback (most recent call last):
-  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\app.py", line 1170, in reports
-    excel_data = generate_monthly_report(year, month)
-                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\app.py", line 1335, in generate_monthly_report
-    grouped_sales = df_daily_sales.groupby(df_daily_sales["date"].dt.date)
-                                           ^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\pandas\core\generic.py", line 5989, in __getattr__
-    return object.__getattribute__(self, name)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\pandas\core\accessor.py", line 224, in __get__
-    accessor_obj = self._accessor(obj)
-                   ^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\pandas\core\indexes\accessors.py", line 580, in __new__
-    raise AttributeError("Can only use .dt accessor with datetimelike values")
-AttributeError: Can only use .dt accessor with datetimelike values
-Error generating monthly report: Query must be a string unless using sqlalchemy.
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\flask\app.py", line 867, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\flask\app.py", line 852, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\app.py", line 211, in login
+    setting = get_or_create_setting()
+              ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\app.py", line 173, in get_or_create_setting
+    setting = Setting.query.first()
+              ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\orm\query.py", line 2743, in first
+    return self.limit(1)._iter().first()  # type: ignore
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\orm\query.py", line 2842, in _iter
+    result: Union[ScalarResult[_T], Result[_T]] = self.session.execute(
+                                                  ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\orm\session.py", line 2262, in execute
+    return self._execute_internal(
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\orm\session.py", line 2144, in _execute_internal
+    result: Result[Any] = compile_state_cls.orm_execute_statement(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\orm\context.py", line 293, in orm_execute_statement
+    result = conn.execute(
+             ^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1412, in execute
+    return meth(
+           ^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\sql\elements.py", line 515, in _execute_on_connection
+    return connection._execute_clauseelement(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1635, in _execute_clauseelement
+    ret = self._execute_context(
+          ^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1844, in _execute_context
+    return self._exec_single_context(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1984, in _exec_single_context
+    self._handle_dbapi_exception(
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\engine\base.py", line 2339, in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1965, in _exec_single_context
+    self.dialect.do_execute(
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\engine\default.py", line 921, in do_execute
+    cursor.execute(statement, parameters)
+sqlalchemy.exc.OperationalError: (sqlite3.OperationalError) no such column: settings.login_pin
+[SQL: SELECT settings.id AS settings_id, settings.vat_rate AS settings_vat_rate, settings.updated_at AS settings_updated_at, settings.low_stock_threshold AS settings_low_stock_threshold, settings.login_pin AS settings_login_pin 
+FROM settings
+ LIMIT ? OFFSET ?]
+[parameters: (1, 0)]
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+Error: (sqlite3.OperationalError) no such column: settings.login_pin
+[SQL: SELECT settings.id AS settings_id, settings.vat_rate AS settings_vat_rate, settings.updated_at AS settings_updated_at, settings.low_stock_threshold AS settings_low_stock_threshold, settings.login_pin AS settings_login_pin 
+FROM settings
+ LIMIT ? OFFSET ?]
+[parameters: (1, 0)]
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
 Traceback (most recent call last):
-  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\app.py", line 1170, in reports
-    excel_data = generate_monthly_report(year, month)
-                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\app.py", line 1317, in generate_monthly_report
-    df_daily_sales = pd.read_sql(
-                     ^^^^^^^^^^^^
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\pandas\io\sql.py", line 635, in read_sql
-    return pandas_sql.read_query(
-           ^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\pandas\io\sql.py", line 2266, in read_query
-    cursor = self.execute(sql, params)
-             ^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\Users\Compu Care\AppData\Local\Programs\Python\Python311\Lib\site-packages\pandas\io\sql.py", line 2198, in execute
-    raise TypeError("Query must be a string unless using sqlalchemy.")
-TypeError: Query must be a string unless using sqlalchemy.
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1965, in _exec_single_context
+    self.dialect.do_execute(
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\engine\default.py", line 921, in do_execute
+    cursor.execute(statement, parameters)
+sqlite3.OperationalError: no such column: settings.login_pin
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\flask\app.py", line 867, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\flask\app.py", line 852, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\app.py", line 211, in login
+    setting = get_or_create_setting()
+              ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\app.py", line 173, in get_or_create_setting
+    setting = Setting.query.first()
+              ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\orm\query.py", line 2743, in first
+    return self.limit(1)._iter().first()  # type: ignore
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\orm\query.py", line 2842, in _iter
+    result: Union[ScalarResult[_T], Result[_T]] = self.session.execute(
+                                                  ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\orm\session.py", line 2262, in execute
+    return self._execute_internal(
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\orm\session.py", line 2144, in _execute_internal
+    result: Result[Any] = compile_state_cls.orm_execute_statement(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\orm\context.py", line 293, in orm_execute_statement
+    result = conn.execute(
+             ^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1412, in execute
+    return meth(
+           ^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\sql\elements.py", line 515, in _execute_on_connection
+    return connection._execute_clauseelement(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1635, in _execute_clauseelement
+    ret = self._execute_context(
+          ^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1844, in _execute_context
+    return self._exec_single_context(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1984, in _exec_single_context
+    self._handle_dbapi_exception(
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\engine\base.py", line 2339, in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1965, in _exec_single_context
+    self.dialect.do_execute(
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\engine\default.py", line 921, in do_execute
+    cursor.execute(statement, parameters)
+sqlalchemy.exc.OperationalError: (sqlite3.OperationalError) no such column: settings.login_pin
+[SQL: SELECT settings.id AS settings_id, settings.vat_rate AS settings_vat_rate, settings.updated_at AS settings_updated_at, settings.low_stock_threshold AS settings_low_stock_threshold, settings.login_pin AS settings_login_pin 
+FROM settings
+ LIMIT ? OFFSET ?]
+[parameters: (1, 0)]
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+Error: (sqlite3.OperationalError) no such column: settings.login_pin
+[SQL: SELECT settings.id AS settings_id, settings.vat_rate AS settings_vat_rate, settings.updated_at AS settings_updated_at, settings.low_stock_threshold AS settings_low_stock_threshold, settings.login_pin AS settings_login_pin 
+FROM settings
+ LIMIT ? OFFSET ?]
+[parameters: (1, 0)]
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+Traceback (most recent call last):
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1965, in _exec_single_context
+    self.dialect.do_execute(
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\engine\default.py", line 921, in do_execute
+    cursor.execute(statement, parameters)
+sqlite3.OperationalError: no such column: settings.login_pin
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\flask\app.py", line 867, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\flask\app.py", line 852, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\app.py", line 326, in dashboard
+    return jsonify(get_dashboard_data())
+                   ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\app.py", line 227, in get_dashboard_data
+    setting = get_or_create_setting()
+              ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\app.py", line 173, in get_or_create_setting
+    setting = Setting.query.first()
+              ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\orm\query.py", line 2743, in first
+    return self.limit(1)._iter().first()  # type: ignore
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\orm\query.py", line 2842, in _iter
+    result: Union[ScalarResult[_T], Result[_T]] = self.session.execute(
+                                                  ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\orm\session.py", line 2262, in execute
+    return self._execute_internal(
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\orm\session.py", line 2144, in _execute_internal
+    result: Result[Any] = compile_state_cls.orm_execute_statement(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\orm\context.py", line 293, in orm_execute_statement
+    result = conn.execute(
+             ^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1412, in execute
+    return meth(
+           ^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\sql\elements.py", line 515, in _execute_on_connection
+    return connection._execute_clauseelement(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1635, in _execute_clauseelement
+    ret = self._execute_context(
+          ^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1844, in _execute_context
+    return self._exec_single_context(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1984, in _exec_single_context
+    self._handle_dbapi_exception(
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\engine\base.py", line 2339, in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1965, in _exec_single_context
+    self.dialect.do_execute(
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\engine\default.py", line 921, in do_execute
+    cursor.execute(statement, parameters)
+sqlalchemy.exc.OperationalError: (sqlite3.OperationalError) no such column: settings.login_pin
+[SQL: SELECT settings.id AS settings_id, settings.vat_rate AS settings_vat_rate, settings.updated_at AS settings_updated_at, settings.low_stock_threshold AS settings_low_stock_threshold, settings.login_pin AS settings_login_pin 
+FROM settings
+ LIMIT ? OFFSET ?]
+[parameters: (1, 0)]
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+Error: (sqlite3.OperationalError) no such column: settings.login_pin
+[SQL: SELECT settings.id AS settings_id, settings.vat_rate AS settings_vat_rate, settings.updated_at AS settings_updated_at, settings.low_stock_threshold AS settings_low_stock_threshold, settings.login_pin AS settings_login_pin 
+FROM settings
+ LIMIT ? OFFSET ?]
+[parameters: (1, 0)]
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+Traceback (most recent call last):
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1965, in _exec_single_context
+    self.dialect.do_execute(
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\engine\default.py", line 921, in do_execute
+    cursor.execute(statement, parameters)
+sqlite3.OperationalError: no such column: settings.login_pin
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\flask\app.py", line 867, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\flask\app.py", line 852, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\app.py", line 211, in login
+    setting = get_or_create_setting()
+              ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\app.py", line 173, in get_or_create_setting
+    setting = Setting.query.first()
+              ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\orm\query.py", line 2743, in first
+    return self.limit(1)._iter().first()  # type: ignore
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\orm\query.py", line 2842, in _iter
+    result: Union[ScalarResult[_T], Result[_T]] = self.session.execute(
+                                                  ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\orm\session.py", line 2262, in execute
+    return self._execute_internal(
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\orm\session.py", line 2144, in _execute_internal
+    result: Result[Any] = compile_state_cls.orm_execute_statement(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\orm\context.py", line 293, in orm_execute_statement
+    result = conn.execute(
+             ^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1412, in execute
+    return meth(
+           ^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\sql\elements.py", line 515, in _execute_on_connection
+    return connection._execute_clauseelement(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1635, in _execute_clauseelement
+    ret = self._execute_context(
+          ^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1844, in _execute_context
+    return self._exec_single_context(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1984, in _exec_single_context
+    self._handle_dbapi_exception(
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\engine\base.py", line 2339, in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1965, in _exec_single_context
+    self.dialect.do_execute(
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\engine\default.py", line 921, in do_execute
+    cursor.execute(statement, parameters)
+sqlalchemy.exc.OperationalError: (sqlite3.OperationalError) no such column: settings.login_pin
+[SQL: SELECT settings.id AS settings_id, settings.vat_rate AS settings_vat_rate, settings.updated_at AS settings_updated_at, settings.low_stock_threshold AS settings_low_stock_threshold, settings.login_pin AS settings_login_pin 
+FROM settings
+ LIMIT ? OFFSET ?]
+[parameters: (1, 0)]
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+Error: (sqlite3.OperationalError) no such column: settings.login_pin
+[SQL: SELECT settings.id AS settings_id, settings.vat_rate AS settings_vat_rate, settings.updated_at AS settings_updated_at, settings.low_stock_threshold AS settings_low_stock_threshold, settings.login_pin AS settings_login_pin 
+FROM settings
+ LIMIT ? OFFSET ?]
+[parameters: (1, 0)]
+(Background on this error at: https://sqlalche.me/e/20/e3q8)
+Traceback (most recent call last):
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1965, in _exec_single_context
+    self.dialect.do_execute(
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\engine\default.py", line 921, in do_execute
+    cursor.execute(statement, parameters)
+sqlite3.OperationalError: no such column: settings.login_pin
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\flask\app.py", line 867, in full_dispatch_request
+    rv = self.dispatch_request()
+         ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\flask\app.py", line 852, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\app.py", line 211, in login
+    setting = get_or_create_setting()
+              ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\app.py", line 173, in get_or_create_setting
+    setting = Setting.query.first()
+              ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\orm\query.py", line 2743, in first
+    return self.limit(1)._iter().first()  # type: ignore
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\orm\query.py", line 2842, in _iter
+    result: Union[ScalarResult[_T], Result[_T]] = self.session.execute(
+                                                  ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\orm\session.py", line 2262, in execute
+    return self._execute_internal(
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\orm\session.py", line 2144, in _execute_internal
+    result: Result[Any] = compile_state_cls.orm_execute_statement(
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\orm\context.py", line 293, in orm_execute_statement
+    result = conn.execute(
+             ^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1412, in execute
+    return meth(
+           ^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\sql\elements.py", line 515, in _execute_on_connection
+    return connection._execute_clauseelement(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1635, in _execute_clauseelement
+    ret = self._execute_context(
+          ^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1844, in _execute_context
+    return self._exec_single_context(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1984, in _exec_single_context
+    self._handle_dbapi_exception(
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\engine\base.py", line 2339, in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\engine\base.py", line 1965, in _exec_single_context
+    self.dialect.do_execute(
+  File "C:\Users\Compu Care\Desktop\Projects\BAR V3\venv\Lib\site-packages\sqlalchemy\engine\default.py", line 921, in do_execute
+    cursor.execute(statement, parameters)
+sqlalchemy.exc.OperationalError: (sqlite3.OperationalError) no such column: settings.login_pin
+[SQL: SELECT settings.id AS settings_id, settings.vat_rate AS settings_vat_rate, settings.updated_at AS settings_updated_at, settings.low_stock_threshold AS settings_low_stock_threshold, settings.login_pin AS settings_login_pin 
+FROM settings
+ LIMIT ? OFFSET ?]
+[parameters: (1, 0)]
+(Background on this error at: https://sqlalche.me/e/20/e3q8)

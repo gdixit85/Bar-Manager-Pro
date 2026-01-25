@@ -8,8 +8,8 @@ a = Analysis(
     ['app.py'],
     pathex=[],
     binaries=[],
-    datas=[('templates', 'templates'), ('static', 'static'), ('build', 'build'), ('instance', 'instance')],
-    hiddenimports=['flask', 'flask_caching', 'flask_cors', 'sqlalchemy', 'pandas', 'openpyxl', 'webview', 'pywebview', 'waitress', 'appdirs', 'pytz', 'greenlet', 'dateutil.relativedelta', 'logging.handlers', 'threading', 'time', 'sys', 'os', 'io.BytesIO', 'webbrowser', 'models'],
+    datas=[('templates', 'templates'), ('static', 'static'), ('build', 'build'), ('favicons', 'favicons'), ('import_template.xlsx', '.')],
+    hiddenimports=['flask', 'flask_caching', 'flask_cors', 'sqlalchemy', 'pandas', 'openpyxl', 'webview', 'waitress', 'appdirs', 'pytz', 'greenlet', 'dateutil.relativedelta', 'logging.handlers', 'threading', 'time', 'sys', 'os', 'webbrowser', 'models', 'pythonnet'],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
@@ -41,5 +41,5 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon=['favicons\\favicon.ico'],
+    icon=['favicons\\logo.ico'],
 )

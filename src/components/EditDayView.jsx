@@ -57,7 +57,7 @@ export const EditDayView = ({ brands, onDayUpdate }) => {
         try {
             const data = await apiService.get(`/edit_day/${selectedDate}`);
             setDayData(data);
-            setSalesEntries(data.sales || []);
+            setSalesEntries(data.sales);
         } catch (error) {
             showToast('Failed to load day data', 'error');
             setDayData(null);
